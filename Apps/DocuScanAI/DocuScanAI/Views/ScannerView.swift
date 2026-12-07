@@ -26,7 +26,9 @@ struct ScannerView: View {
                 Button("Cancel", role: .cancel) {}
                 Button("Save") {
                     Task {
-                        _ = await viewModel.saveDocument()
+                        if let document = await viewModel.saveDocument() {
+                            appState.add(document)
+                        }
                     }
                 }
             } message: {

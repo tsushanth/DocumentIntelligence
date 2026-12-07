@@ -5,20 +5,11 @@ import Combine
 @MainActor
 class HomeViewModel: ObservableObject {
     
-    @Published var documents: [ScannedDocument] = []
+    // Documents live in AppState; the methods below operate on that array.
     @Published var folders: [DocumentFolder] = []
     @Published var newFolderName = ""
     @Published var isLoading = false
-    
-    init() {
-        loadDocuments()
-    }
-    
-    func loadDocuments() {
-        // Load from DocumentStore
-        // For now, using sample data
-    }
-    
+
     func createFolder() {
         guard !newFolderName.isEmpty else { return }
         let folder = DocumentFolder(name: newFolderName)
@@ -26,19 +17,21 @@ class HomeViewModel: ObservableObject {
         newFolderName = ""
     }
     
-    func deleteDocuments(at offsets: IndexSet) {
-        documents.remove(atOffsets: offsets)
+    /// Removes `toDelete` from `documents` by id, so offsets from a filtered list are safe.
+    func deleteDocuments(_ toDelete: [ScannedDocument], from documents: inout [ScannedDocument]) {
+        let ids = Set(toDelete.map(\.id))
+        documents.removeAll { ids.contains($0.id) }
     }
-    
+
     func deleteFolders(at offsets: IndexSet) {
         folders.remove(atOffsets: offsets)
     }
-    
-    func sortByDate() {
+
+    func sortByDate(_ documents: inout [ScannedDocument]) {
         documents.sort { $0.createdAt > $1.createdAt }
     }
-    
-    func sortByName() {
+
+    func sortByName(_ documents: inout [ScannedDocument]) {
         documents.sort { $0.title < $1.title }
     }
     

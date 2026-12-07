@@ -3,13 +3,14 @@ import SwiftUI
 struct HomeView: View {
     
     @StateObject private var viewModel = HomeViewModel()
+    @EnvironmentObject var appState: AppState
     @State private var searchText = ""
     @State private var showingNewFolder = false
-    
+
     var body: some View {
         NavigationStack {
             Group {
-                if viewModel.documents.isEmpty && viewModel.folders.isEmpty {
+                if appState.documents.isEmpty && viewModel.folders.isEmpty {
                     emptyState
                 } else {
                     documentList
@@ -23,10 +24,10 @@ struct HomeView: View {
                         Button(action: { showingNewFolder = true }) {
                             Label("New Folder", systemImage: "folder.badge.plus")
                         }
-                        Button(action: viewModel.sortByDate) {
+                        Button(action: { viewModel.sortByDate(&appState.documents) }) {
                             Label("Sort by Date", systemImage: "calendar")
                         }
-                        Button(action: viewModel.sortByName) {
+                        Button(action: { viewModel.sortByName(&appState.documents) }) {
                             Label("Sort by Name", systemImage: "textformat")
                         }
                     } label: {
@@ -80,16 +81,19 @@ struct HomeView: View {
                         DocumentRow(document: document)
                     }
                 }
-                .onDelete(perform: viewModel.deleteDocuments)
+                .onDelete { offsets in
+                    let visible = filteredDocuments
+                    viewModel.deleteDocuments(offsets.map { visible[$0] }, from: &appState.documents)
+                }
             }
         }
     }
-    
+
     private var filteredDocuments: [ScannedDocument] {
         if searchText.isEmpty {
-            return viewModel.documents
+            return appState.documents
         }
-        return viewModel.documents.filter { $0.title.localizedCaseInsensitiveContains(searchText) }
+        return appState.documents.filter { $0.title.localizedCaseInsensitiveContains(searchText) }
     }
 }
 
