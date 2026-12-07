@@ -6,7 +6,6 @@ struct DocumentDetailView: View {
     let document: ScannedDocument
     @StateObject private var viewModel: DocumentDetailViewModel
     @EnvironmentObject var appState: AppState
-    @State private var showingShareSheet = false
     @State private var showingAIInsights = false
     @State private var showingDeleteConfirmation = false
     
@@ -38,10 +37,19 @@ struct DocumentDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .navigationBarTrailing) {
-                Button(action: { showingShareSheet = true }) {
-                    Image(systemName: "square.and.arrow.up")
+                if let fileURL = document.fileURL {
+                    ShareLink(item: fileURL) {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .accessibilityLabel("Share PDF")
+                } else {
+                    Button(action: {}) {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .disabled(true)
+                    .accessibilityLabel("Share PDF")
                 }
-                
+
                 Menu {
                     Button(action: viewModel.renameDocument) {
                         Label("Rename", systemImage: "pencil")
