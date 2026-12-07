@@ -32,6 +32,14 @@ struct ScannerView: View {
             } message: {
                 Text("Enter a name for your scanned document")
             }
+            .alert("Couldn't Save PDF", isPresented: Binding(
+                get: { viewModel.saveError != nil },
+                set: { if !$0 { viewModel.saveError = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(viewModel.saveError ?? "")
+            }
         }
     }
     

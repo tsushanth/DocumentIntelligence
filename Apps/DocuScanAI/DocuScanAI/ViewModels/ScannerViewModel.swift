@@ -1,6 +1,7 @@
 import SwiftUI
 import VisionKit
 import PDFKit
+import DocumentCore
 
 /// View model for scanner functionality
 @MainActor
@@ -14,7 +15,16 @@ class ScannerViewModel: ObservableObject {
     @Published var showingSaveDialog = false
     @Published var documentTitle = ""
     @Published var generatedPDF: PDFDocument?
-    
+    @Published var saveError: String?
+
+    private let pdfGenerator = PDFGenerator()
+    /// Folder that contains "Scans". Defaults to the app's Documents directory.
+    private let baseDirectory: URL?
+
+    init(baseDirectory: URL? = nil) {
+        self.baseDirectory = baseDirectory
+    }
+
     enum ImageFilter: String, CaseIterable {
         case color = "Color"
         case blackAndWhite = "B&W"
@@ -77,29 +87,56 @@ class ScannerViewModel: ObservableObject {
     
     func generatePDF() async {
         isProcessing = true
-        
-        // Generate PDF from images
-        // Will integrate with PDFGenerator
-        
+        generatedPDF = pdfGenerator.createPDF(from: scannedImages)
         isProcessing = false
         showingSaveDialog = true
     }
-    
+
+    /// Writes the scanned pages to Documents/Scans/<uuid>.pdf.
+    /// On failure, sets `saveError` and keeps the scanned images.
     func saveDocument() async -> ScannedDocument? {
         guard !scannedImages.isEmpty else { return nil }
-        
+
         isProcessing = true
         defer { isProcessing = false }
-        
-        // Create and save document
-        // Will integrate with DocumentStore
-        
-        let document = ScannedDocument(
-            title: documentTitle.isEmpty ? "Scan \(Date().formatted())" : documentTitle,
-            pageCount: scannedImages.count
+
+        do {
+            // Regenerate if the pages changed since generatePDF() ran.
+            let pdf: PDFDocument
+            if let existing = generatedPDF, existing.pageCount == scannedImages.count {
+                pdf = existing
+            } else if let fresh = pdfGenerator.createPDF(from: scannedImages) {
+                pdf = fresh
+            } else {
+                throw PDFGeneratorError.invalidImage
+            }
+
+            let folder = try scansDirectory()
+            let fileURL = folder.appendingPathComponent("\(UUID().uuidString).pdf")
+            try pdfGenerator.savePDF(pdf, to: fileURL)
+
+            var document = ScannedDocument(
+                title: documentTitle.isEmpty ? "Scan \(Date().formatted())" : documentTitle,
+                pageCount: pdf.pageCount
+            )
+            document.fileURL = fileURL
+            document.thumbnail = ImageProcessor().resize(scannedImages[0], maxDimension: 300)
+
+            saveError = nil
+            clearAll()
+            return document
+        } catch {
+            saveError = error.localizedDescription
+            return nil
+        }
+    }
+
+    private func scansDirectory() throws -> URL {
+        let base = try baseDirectory ?? FileManager.default.url(
+            for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true
         )
-        
-        clearAll()
-        return document
+        let folder = base.appendingPathComponent("Scans", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
     }
 }
