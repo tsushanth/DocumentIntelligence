@@ -1,6 +1,7 @@
 import SwiftUI
 import VisionKit
 import PDFKit
+import DocumentCore
 
 /// View model for scanner functionality
 @MainActor
@@ -43,33 +44,75 @@ class ScannerViewModel: ObservableObject {
         isScanning = true
     }
     
+    /// Unfiltered scans, kept index-aligned with `scannedImages` so filters can be reversed.
+    private var originalImages: [UIImage] = []
+    private var filterTask: Task<Void, Never>?
+
     func handleScanComplete(images: [UIImage]) {
+        originalImages.append(contentsOf: images)
         scannedImages.append(contentsOf: images)
         showScanner = false
         isScanning = false
+        if selectedFilter != .color || filterTask != nil { refilter() }
     }
-    
+
     func handleScanCancel() {
         showScanner = false
         isScanning = false
     }
-    
+
     func applyFilter(_ filter: ImageFilter) {
+        guard filter != selectedFilter else { return }
         selectedFilter = filter
-        // Apply filter to all images
-        // Will integrate with ImageProcessor
+        refilter()
     }
-    
+
+    /// Re-renders `scannedImages` from `originalImages` using the selected filter.
+    private func refilter() {
+        filterTask?.cancel()
+        filterTask = nil
+        let originals = originalImages
+        let filterType: ImageProcessor.FilterType
+        switch selectedFilter {
+        case .color:
+            // Color shows the original scan, never a re-filtered copy.
+            scannedImages = originals
+            isProcessing = false
+            return
+        case .blackAndWhite: filterType = .blackAndWhite
+        case .grayscale: filterType = .grayscale
+        }
+        isProcessing = true
+        filterTask = Task { [weak self] in
+            let filtered = await Task.detached(priority: .userInitiated) {
+                let processor = ImageProcessor()
+                return originals.map { processor.applyFilter(filterType, to: $0) ?? $0 }
+            }.value
+            guard let self, !Task.isCancelled else { return }
+            self.scannedImages = filtered
+            self.isProcessing = false
+            self.filterTask = nil
+        }
+    }
+
     func removeImage(at index: Int) {
-        guard index < scannedImages.count else { return }
+        guard index < originalImages.count, index < scannedImages.count else { return }
+        originalImages.remove(at: index)
         scannedImages.remove(at: index)
+        if filterTask != nil { refilter() }
     }
-    
+
     func reorderImages(from source: IndexSet, to destination: Int) {
+        originalImages.move(fromOffsets: source, toOffset: destination)
         scannedImages.move(fromOffsets: source, toOffset: destination)
+        if filterTask != nil { refilter() }
     }
-    
+
     func clearAll() {
+        filterTask?.cancel()
+        filterTask = nil
+        isProcessing = false
+        originalImages.removeAll()
         scannedImages.removeAll()
         generatedPDF = nil
         documentTitle = ""
