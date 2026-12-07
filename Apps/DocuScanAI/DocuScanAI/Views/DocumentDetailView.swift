@@ -18,10 +18,22 @@ struct DocumentDetailView: View {
     var body: some View {
         ZStack {
             // PDF Viewer
-            if let pdfDocument = viewModel.pdfDocument {
+            if viewModel.isLoading {
+                ProgressView("Loading...")
+            } else if let pdfDocument = viewModel.pdfDocument {
                 PDFKitView(document: pdfDocument)
             } else {
-                ProgressView("Loading...")
+                VStack(spacing: 12) {
+                    Image(systemName: "doc.questionmark")
+                        .font(.system(size: 48))
+                        .foregroundColor(.secondary)
+                    Text(viewModel.loadError ?? "This document's file could not be opened.")
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                    Button("Retry", action: viewModel.loadDocument)
+                        .buttonStyle(.borderedProminent)
+                }
+                .padding()
             }
             
             // Floating AI button

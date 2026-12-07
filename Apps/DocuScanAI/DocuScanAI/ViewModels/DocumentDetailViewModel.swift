@@ -7,6 +7,7 @@ class DocumentDetailViewModel: ObservableObject {
     let document: ScannedDocument
     @Published var pdfDocument: PDFDocument?
     @Published var isLoading = false
+    @Published var loadError: String?
     @Published var ocrText: String?
     @Published var aiSummary: String?
     
@@ -16,10 +17,21 @@ class DocumentDetailViewModel: ObservableObject {
     }
     
     func loadDocument() {
+        loadError = nil
+        guard let url = document.fileURL else {
+            pdfDocument = nil
+            loadError = "This document's file could not be opened."
+            return
+        }
         isLoading = true
-        // Load PDF from storage
-        // Will integrate with DocumentStore
-        isLoading = false
+        Task {
+            let loaded = await Task.detached(priority: .userInitiated) {
+                PDFDocument(url: url)
+            }.value
+            pdfDocument = loaded
+            loadError = loaded == nil ? "This document's file could not be opened." : nil
+            isLoading = false
+        }
     }
     
     func renameDocument() {
