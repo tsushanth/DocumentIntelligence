@@ -32,6 +32,7 @@ struct AIInsightsView: View {
                                 Task { await viewModel.generateTitle() }
                             }
                         }
+                        errorText(viewModel.titleError)
                     }
                     
                     // Summary
@@ -50,6 +51,7 @@ struct AIInsightsView: View {
                                 Task { await viewModel.generateSummary() }
                             }
                         }
+                        errorText(viewModel.summaryError)
                     }
                     
                     // Extracted fields
@@ -67,6 +69,7 @@ struct AIInsightsView: View {
                                 Task { await viewModel.extractFields() }
                             }
                         }
+                        errorText(viewModel.fieldsError)
                     }
                     
                     // OCR Text
@@ -76,7 +79,7 @@ struct AIInsightsView: View {
                         color: .green
                     ) {
                         if viewModel.isExtractingText {
-                            ProgressView()
+                            ProgressView(viewModel.ocrProgress ?? "Recognizing text...")
                         } else if let text = viewModel.ocrText {
                             Text(text)
                                 .font(.caption)
@@ -87,6 +90,7 @@ struct AIInsightsView: View {
                                 Task { await viewModel.extractText() }
                             }
                         }
+                        errorText(viewModel.ocrError)
                     }
                     
                     // Ask AI
@@ -148,6 +152,15 @@ struct AIInsightsView: View {
         }
     }
     
+    @ViewBuilder
+    private func errorText(_ message: String?) -> some View {
+        if let message {
+            Text(message)
+                .font(.footnote)
+                .foregroundColor(.secondary)
+        }
+    }
+
     private func extractedFieldsList(_ fields: ExtractedDocumentFields) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if let date = fields.date {
@@ -209,6 +222,7 @@ struct AIInsightsView: View {
                     .background(Color.blue.opacity(0.1))
                     .cornerRadius(8)
             }
+            errorText(viewModel.answerError)
         }
         .padding()
         .background(Color(.secondarySystemBackground))
