@@ -69,21 +69,16 @@ class AIInsightsViewModel: ObservableObject {
             ocrProgress = nil
         }
 
-        let recognizer = TextRecognizer()
-        var pageTexts: [String] = []
+        let text: String
         do {
-            for index in 1...pdf.numberOfPages {
-                ocrProgress = "Page \(index) of \(pdf.numberOfPages)"
-                guard let page = pdf.page(at: index) else { continue }
-                let result = try await recognizer.recognizeText(in: page)
-                pageTexts.append(result.fullText)
+            text = try await TextRecognizer().recognizeText(in: pdf) { [weak self] page, pageCount in
+                self?.ocrProgress = "Page \(page) of \(pageCount)"
             }
         } catch {
             ocrError = error.localizedDescription
             return
         }
 
-        let text = pageTexts.joined(separator: "\n\n").trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty {
             ocrError = "No text found in this document"
         } else {

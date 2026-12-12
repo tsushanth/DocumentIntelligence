@@ -83,6 +83,26 @@ public final class TextRecognizer {
         return try await recognizeText(in: image, level: level)
     }
 
+    /// Recognize text on every page of a PDF document.
+    /// Pages are joined with a blank line; the result is trimmed and may be empty.
+    public func recognizeText(
+        in pdfDocument: CGPDFDocument,
+        level: RecognitionLevel = .accurate,
+        progress: (@MainActor (_ page: Int, _ pageCount: Int) -> Void)? = nil
+    ) async throws -> String {
+        let pageCount = pdfDocument.numberOfPages
+        guard pageCount > 0 else { return "" }
+
+        var pageTexts: [String] = []
+        for index in 1...pageCount {
+            await progress?(index, pageCount)
+            guard let page = pdfDocument.page(at: index) else { continue }
+            let result = try await recognizeText(in: page, level: level)
+            pageTexts.append(result.fullText)
+        }
+        return pageTexts.joined(separator: "\n\n").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     /// Search for specific text in recognized results
     public func search(for query: String, in recognizedText: RecognizedText, caseSensitive: Bool = false) -> [TextBlock] {
         recognizedText.blocks.filter { block in
