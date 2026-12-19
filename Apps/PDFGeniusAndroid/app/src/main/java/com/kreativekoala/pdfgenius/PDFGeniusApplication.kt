@@ -16,6 +16,8 @@ class PDFGeniusApplication : Application() {
         // (trackAppOpen / trackAction / trackPurchase) mirrors the iOS one directly.
         RatingKit.init(this, appId = "pdfgenius_android")
         com.kreativekoala.whatsnew.WhatsNew.init(this)
+        // "Enjoying PDFGenius?" (RatingKit-Android :enjoy): EmailSink, nothing is sent unless the person emails it. See EnjoyPrompt.
+        com.kreativekoala.enjoy.Enjoy.init(this, com.kreativekoala.enjoy.Enjoy.Config(appName = EnjoyPrompt.APP_NAME, sink = com.kreativekoala.enjoy.EmailSink(EnjoyPrompt.SUPPORT_EMAIL)))
 
         // Temporary copies made by the tools are only needed while a tool is open.
         Thread { PdfFileImporter.clearScratch(this) }.start()

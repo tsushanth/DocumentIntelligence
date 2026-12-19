@@ -26,6 +26,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.kreativekoala.pdfgenius.EnjoyPrompt
 import com.kreativekoala.pdfgenius.tools.compress.CompressToolScreen
 import com.kreativekoala.pdfgenius.tools.convert.ConvertToolScreen
 import com.kreativekoala.pdfgenius.tools.merge.MergeToolScreen
@@ -53,7 +54,10 @@ private val TABS = listOf(Tab.Documents, Tab.Tools, Tab.Settings)
 fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {}) {
     val navController = rememberNavController()
     // After a tool saves a new PDF, show it in place of the tool screen.
+    val appContext = LocalContext.current.applicationContext
     fun openSaved(id: String, toolRoute: String) {
+        // A tool saved a new PDF: a success for "Enjoying PDFGenius?", which may be offered once that PDF is on screen.
+        EnjoyPrompt.recordToolSuccess(appContext, offerInViewer = true)
         navController.navigate("viewer/$id") { popUpTo(toolRoute) { inclusive = true } }
     }
 
@@ -103,6 +107,9 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
                 LaunchedEffect(Unit) {
                     delay(1500)
                     activity?.let { WhatsNew.maybeShow(it) }
+                    // "Enjoying PDFGenius?" on the document list, after the WhatsNew moment (never both in one session).
+                    delay(EnjoyPrompt.SHOW_DELAY_MS)
+                    activity?.let { EnjoyPrompt.maybeShow(it, EnjoyPrompt.PLACEMENT_DOCUMENTS) }
                 }
                 DocumentListScreen(
                     onOpen = { id -> navController.navigate("viewer/$id") },
@@ -110,7 +117,16 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
                     onIncomingHandled = onIncomingHandled,
                 )
             }
-            composable("viewer/{id}") { PdfViewerScreen(onBack = { navController.popBackStack() }) }
+            composable("viewer/{id}") {
+                val activity = LocalContext.current as? Activity
+                LaunchedEffect(Unit) {
+                    // Only when this viewer shows a PDF a tool just saved, never for a document opened from the list.
+                    if (!EnjoyPrompt.takeViewerOffer()) return@LaunchedEffect
+                    delay(EnjoyPrompt.SHOW_DELAY_MS)
+                    activity?.let { EnjoyPrompt.maybeShow(it, EnjoyPrompt.PLACEMENT_AFTER_TOOL_SAVE) }
+                }
+                PdfViewerScreen(onBack = { navController.popBackStack() })
+            }
             composable(Tab.Tools.route) { PDFToolsScreen(navController) }
             composable(Tab.Settings.route) { PDFSettingsScreen() }
 
@@ -124,7 +140,12 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
             composable(ToolRoute.COMPRESS) {
                 CompressToolScreen(onDone = { navController.popBackStack() }, onSaved = { id -> openSaved(id, ToolRoute.COMPRESS) })
             }
-            composable(ToolRoute.CONVERT) { ConvertToolScreen(onDone = { navController.popBackStack() }) }
+            composable(ToolRoute.CONVERT) {
+                ConvertToolScreen(
+                    onDone = { navController.popBackStack() },
+                    onConverted = { EnjoyPrompt.recordToolSuccess(appContext, offerInViewer = false) },
+                )
+            }
             composable(ToolRoute.PASSWORD) { PasswordToolScreen(onDone = { navController.popBackStack() }) }
             composable(ToolRoute.OCR) { OcrToolScreen(onDone = { navController.popBackStack() }) }
         }
