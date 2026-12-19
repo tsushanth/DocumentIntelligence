@@ -1,0 +1,1 @@
+First release: merge, split, compress, convert to images and on-device OCR, plus a PDF viewer with sharing.
