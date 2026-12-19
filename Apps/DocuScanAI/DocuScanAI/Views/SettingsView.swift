@@ -4,6 +4,9 @@ struct SettingsView: View {
     
     @EnvironmentObject var appState: AppState
     @State private var showingPaywall = false
+    @State private var showingRestoreAlert = false
+    @State private var restoreAlertTitle = ""
+    @State private var restoreAlertMessage = ""
     
     var body: some View {
         NavigationStack {
@@ -101,11 +104,29 @@ struct SettingsView: View {
             .sheet(isPresented: $showingPaywall) {
                 DocuScanPaywallView()
             }
+            .alert(restoreAlertTitle, isPresented: $showingRestoreAlert) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(restoreAlertMessage)
+            }
         }
     }
     
     private func restorePurchases() {
-        // Will integrate with StoreKitManager
+        Task { @MainActor in
+            let manager = SubscriptionManager.shared
+            do {
+                try await manager.restorePurchases()
+                restoreAlertTitle = "Purchases Restored"
+                restoreAlertMessage = manager.isPro
+                    ? "Your Pro subscription has been restored."
+                    : "No active purchases were found for this account."
+            } catch {
+                restoreAlertTitle = "Restore Failed"
+                restoreAlertMessage = manager.errorMessage ?? error.localizedDescription
+            }
+            showingRestoreAlert = true
+        }
     }
 }
 
