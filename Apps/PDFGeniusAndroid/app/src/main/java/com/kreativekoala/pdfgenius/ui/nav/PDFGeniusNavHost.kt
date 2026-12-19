@@ -1,5 +1,6 @@
 package com.kreativekoala.pdfgenius.ui.nav
 
+import android.app.Activity
 import android.net.Uri
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -15,8 +16,10 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -34,6 +37,8 @@ import com.kreativekoala.pdfgenius.ui.settings.PDFSettingsScreen
 import com.kreativekoala.pdfgenius.ui.viewer.PdfViewerScreen
 import com.kreativekoala.pdfgenius.ui.tools.PDFToolsScreen
 import com.kreativekoala.pdfgenius.ui.tools.ToolRoute
+import com.kreativekoala.whatsnew.WhatsNew
+import kotlinx.coroutines.delay
 
 /** Mirrors iOS PDFContentView's 3-tab TabView (Documents / Tools / Settings). */
 private sealed class Tab(val route: String, val label: String) {
@@ -94,6 +99,11 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
             modifier = Modifier.padding(padding).consumeWindowInsets(WindowInsets.navigationBars),
         ) {
             composable(Tab.Documents.route) {
+                val activity = LocalContext.current as? Activity
+                LaunchedEffect(Unit) {
+                    delay(1500)
+                    activity?.let { WhatsNew.maybeShow(it) }
+                }
                 DocumentListScreen(
                     onOpen = { id -> navController.navigate("viewer/$id") },
                     incomingPdf = incomingPdf,
