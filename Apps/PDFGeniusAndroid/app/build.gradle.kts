@@ -118,6 +118,7 @@ dependencies {
 
     // Shared portfolio rating prompt (Play In-App Review)
     implementation(project(":ratingkit"))
+    implementation(project(":whatsnew"))
     implementation("com.google.android.play:review-ktx:2.0.2")
 
     // Testing

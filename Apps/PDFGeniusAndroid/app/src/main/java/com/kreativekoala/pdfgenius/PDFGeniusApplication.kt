@@ -15,6 +15,7 @@ class PDFGeniusApplication : Application() {
         // and RatingKit.shared.trackAppOpen(). RatingKit-Android's trigger model
         // (trackAppOpen / trackAction / trackPurchase) mirrors the iOS one directly.
         RatingKit.init(this, appId = "pdfgenius_android")
+        com.kreativekoala.whatsnew.WhatsNew.init(this)
 
         // Temporary copies made by the tools are only needed while a tool is open.
         Thread { PdfFileImporter.clearScratch(this) }.start()
