@@ -26,8 +26,8 @@ android {
         applicationId = "com.kreativekoala.pdfgenius"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -119,6 +119,7 @@ dependencies {
     // Shared portfolio rating prompt (Play In-App Review)
     implementation(project(":ratingkit"))
     implementation(project(":whatsnew"))
+    implementation(project(":enjoy"))
     implementation("com.google.android.play:review-ktx:2.0.2")
 
     // Testing

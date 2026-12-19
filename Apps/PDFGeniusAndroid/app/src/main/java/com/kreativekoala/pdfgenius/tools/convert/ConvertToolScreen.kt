@@ -40,14 +40,14 @@ import android.graphics.BitmapFactory
 /** Mirrors iOS ConvertPDFView: render every page to an image, save selected ones to the gallery. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ConvertToolScreen(onDone: () -> Unit, viewModel: ConvertToolViewModel = hiltViewModel()) {
+fun ConvertToolScreen(onDone: () -> Unit, onConverted: () -> Unit = {}, viewModel: ConvertToolViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
     ) { uri -> uri?.let(viewModel::pickFile) }
 
-    LaunchedEffect(state.success) { if (state.success) onDone() }
+    LaunchedEffect(state.success) { if (state.success) { onConverted(); onDone() } }
 
     Scaffold(
         topBar = {
