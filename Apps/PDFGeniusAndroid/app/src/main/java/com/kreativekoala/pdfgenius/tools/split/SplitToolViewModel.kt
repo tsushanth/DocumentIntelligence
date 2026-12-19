@@ -25,6 +25,7 @@ data class SplitUiState(
     val selectedPages: Set<Int> = emptySet(),
     val isSplitting: Boolean = false,
     val success: Boolean = false,
+    val savedDocumentId: String? = null,
     val error: String? = null,
 )
 
@@ -41,7 +42,7 @@ class SplitToolViewModel @Inject constructor(
     fun pickFile(uri: Uri) {
         viewModelScope.launch {
             val file = PdfFileImporter.copyUriToWorkingFile(context, uri) ?: run {
-                _state.update { it.copy(error = "Failed to import file.") }
+                _state.update { it.copy(error = "Couldn't open that file. Choose a PDF that isn't password-protected.") }
                 return@launch
             }
             val pageCount = PdfFileImporter.countPdfPages(file)
@@ -64,10 +65,9 @@ class SplitToolViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val outDir = File(context.filesDir, "pdfs").apply { mkdirs() }
-                val outFile = File(outDir, "Split_${System.currentTimeMillis()}.pdf")
+                val outFile = File(outDir, "${PdfFileImporter.outputName("Split")}.pdf")
                 engine.split(file, pages.toList(), outFile)
-                repository.save(
-                    PdfDocument(
+                val doc = PdfDocument(
                         title = outFile.nameWithoutExtension,
                         filePath = outFile.absolutePath,
                         pageCount = PdfFileImporter.countPdfPages(outFile),
@@ -75,8 +75,8 @@ class SplitToolViewModel @Inject constructor(
                         createdAtEpochMillis = System.currentTimeMillis(),
                         sourceTool = SourceTool.SPLIT,
                     )
-                )
-                _state.update { it.copy(isSplitting = false, success = true) }
+                repository.save(doc)
+                _state.update { it.copy(isSplitting = false, success = true, savedDocumentId = doc.id) }
             } catch (e: Exception) {
                 _state.update { it.copy(isSplitting = false, error = e.message ?: "Failed to split PDF.") }
             }

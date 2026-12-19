@@ -1,5 +1,16 @@
 package com.kreativekoala.pdfgenius.ui.documents
 
+import android.net.Uri
+import android.text.format.Formatter
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import com.kreativekoala.pdfgenius.data.model.SourceTool
+import com.kreativekoala.pdfgenius.ui.viewer.sharePdf
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -35,9 +46,21 @@ import com.kreativekoala.pdfgenius.data.model.PdfDocument
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DocumentListScreen(
+    onOpen: (String) -> Unit,
+    incomingPdf: Uri? = null,
+    onIncomingHandled: () -> Unit = {},
     viewModel: DocumentListViewModel = hiltViewModel(),
 ) {
     val documents by viewModel.documents.collectAsState()
+    val error by viewModel.error.collectAsState()
+
+    // A PDF opened from another app ("Open with PDFGenius"): add it to the library and show it.
+    LaunchedEffect(incomingPdf) {
+        if (incomingPdf != null) {
+            viewModel.importPdf(incomingPdf) { doc -> onOpen(doc.id) }
+            onIncomingHandled()
+        }
+    }
 
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
@@ -51,6 +74,13 @@ fun DocumentListScreen(
             }
         },
     ) { padding ->
+        error?.let { msg ->
+            AlertDialog(
+                onDismissRequest = viewModel::clearError,
+                confirmButton = { TextButton(onClick = viewModel::clearError) { Text("OK") } },
+                text = { Text(msg) },
+            )
+        }
         if (documents.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 Text("No documents yet — tap + to import a PDF")
@@ -61,7 +91,7 @@ fun DocumentListScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 items(documents, key = { it.id }) { doc ->
-                    DocumentRow(doc, onDelete = { viewModel.delete(doc) })
+                    DocumentRow(doc, onClick = { onOpen(doc.id) }, onDelete = { viewModel.delete(doc) })
                 }
             }
         }
@@ -69,15 +99,29 @@ fun DocumentListScreen(
 }
 
 @Composable
-private fun DocumentRow(document: PdfDocument, onDelete: () -> Unit) {
-    Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) {
+private fun DocumentRow(document: PdfDocument, onClick: () -> Unit, onDelete: () -> Unit) {
+    val context = LocalContext.current
+    Card(modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp).clickable(onClick = onClick)) {
         ListItem(
             headlineContent = { Text(document.title) },
-            supportingContent = { Text("${document.pageCount} pages") },
+            supportingContent = {
+                val label = when (document.sourceTool) {
+                    SourceTool.MERGED -> "Merged · "
+                    SourceTool.SPLIT -> "Split · "
+                    SourceTool.COMPRESSED -> "Compressed · "
+                    else -> ""
+                }
+                Text("$label${document.pageCount} ${if (document.pageCount == 1) "page" else "pages"} · ${Formatter.formatShortFileSize(context, document.fileSizeBytes)}")
+            },
             leadingContent = { Icon(Icons.Default.PictureAsPdf, contentDescription = null) },
             trailingContent = {
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = "Delete")
+                Row {
+                    IconButton(onClick = { sharePdf(context, document) }) {
+                        Icon(Icons.Default.Share, contentDescription = "Share")
+                    }
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Default.Delete, contentDescription = "Delete")
+                    }
                 }
             },
         )

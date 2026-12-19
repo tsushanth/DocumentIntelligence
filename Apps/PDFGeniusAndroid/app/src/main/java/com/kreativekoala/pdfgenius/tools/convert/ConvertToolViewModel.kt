@@ -16,7 +16,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
@@ -42,7 +44,7 @@ class ConvertToolViewModel @Inject constructor(
     fun pickFile(uri: Uri) {
         viewModelScope.launch {
             val file = PdfFileImporter.copyUriToWorkingFile(context, uri) ?: run {
-                _state.update { it.copy(error = "Failed to import file.") }
+                _state.update { it.copy(error = "Couldn't open that file. Choose a PDF that isn't password-protected.") }
                 return@launch
             }
             _state.update { it.copy(sourceFile = file, convertedImages = emptyList()) }
@@ -87,32 +89,37 @@ class ConvertToolViewModel @Inject constructor(
         if (images.isEmpty()) return
         viewModelScope.launch {
             try {
-                var saved = 0
-                for (img in images) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        val values = ContentValues().apply {
-                            put(MediaStore.Images.Media.DISPLAY_NAME, img.name)
-                            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/PDFGenius")
-                        }
-                        val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                        uri?.let {
-                            context.contentResolver.openOutputStream(it)?.use { out -> img.inputStream().use { input -> input.copyTo(out) } }
-                            saved++
-                        }
-                    } else {
-                        val dir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES)?.apply { mkdirs() }
-                        if (dir != null) {
-                            img.copyTo(File(dir, img.name), overwrite = true)
-                            saved++
-                        }
-                    }
-                }
+                val saved = withContext(Dispatchers.IO) { saveToGallery(images) }
                 _state.update { it.copy(savedCount = saved, success = saved > 0) }
             } catch (e: Exception) {
                 _state.update { it.copy(error = e.message ?: "Failed to save images.") }
             }
         }
+    }
+
+    private fun saveToGallery(images: List<File>): Int {
+        var saved = 0
+        for (img in images) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, img.name)
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/PDFGenius")
+                }
+                val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                uri?.let {
+                    context.contentResolver.openOutputStream(it)?.use { out -> img.inputStream().use { input -> input.copyTo(out) } }
+                    saved++
+                }
+            } else {
+                val dir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES)?.apply { mkdirs() }
+                if (dir != null) {
+                    img.copyTo(File(dir, img.name), overwrite = true)
+                    saved++
+                }
+            }
+        }
+        return saved
     }
 
     fun clearError() = _state.update { it.copy(error = null) }

@@ -83,7 +83,7 @@ fun ConvertToolScreen(onDone: () -> Unit, viewModel: ConvertToolViewModel = hilt
                     LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.weight(1f)) {
                         items(state.convertedImages.size) { index ->
                             val file = state.convertedImages[index]
-                            val bmp = remember(file) { BitmapFactory.decodeFile(file.absolutePath) }
+                            val bmp = remember(file) { BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply { inSampleSize = 4 }) }
                             val selected = state.selectedIndices.contains(index)
                             Box(
                                 modifier = Modifier.padding(4.dp).clip(RoundedCornerShape(8.dp))

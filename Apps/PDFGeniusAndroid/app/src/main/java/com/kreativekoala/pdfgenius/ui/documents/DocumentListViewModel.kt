@@ -12,7 +12,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.kreativekoala.pdfgenius.tools.PdfFileImporter
 import java.io.File
 import java.util.UUID
 import javax.inject.Inject
@@ -31,55 +35,36 @@ class DocumentListViewModel @Inject constructor(
     val documents: StateFlow<List<PdfDocument>> = repository.observeDocuments()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun importPdf(uri: Uri) {
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error
+
+    fun clearError() { _error.value = null }
+
+    /** Copies the picked PDF into the library; calls [onImported] with the new row. */
+    fun importPdf(uri: Uri, onImported: (PdfDocument) -> Unit = {}) {
         viewModelScope.launch {
-            val pdfDir = File(context.filesDir, "pdfs").apply { mkdirs() }
-            val displayName = queryDisplayName(uri) ?: "Document_${UUID.randomUUID().toString().take(6)}.pdf"
-            var destFile = File(pdfDir, displayName)
-            if (destFile.exists()) {
-                destFile = File(pdfDir, "${destFile.nameWithoutExtension}_${UUID.randomUUID().toString().take(6)}.pdf")
+            val file = PdfFileImporter.copyUriToWorkingFile(context, uri, subDir = "pdfs")
+            if (file == null) {
+                _error.value = "Couldn't open that file. Choose a PDF that isn't password-protected."
+                return@launch
             }
-
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                destFile.outputStream().use { output -> input.copyTo(output) }
-            } ?: return@launch
-
-            val pageCount = countPdfPages(destFile)
-
-            repository.save(
-                PdfDocument(
-                    title = destFile.nameWithoutExtension,
-                    filePath = destFile.absolutePath,
-                    pageCount = pageCount,
-                    fileSizeBytes = destFile.length(),
-                    createdAtEpochMillis = System.currentTimeMillis(),
-                    sourceTool = SourceTool.IMPORTED,
-                )
+            val doc = PdfDocument(
+                title = file.nameWithoutExtension,
+                filePath = file.absolutePath,
+                pageCount = PdfFileImporter.countPdfPages(file),
+                fileSizeBytes = file.length(),
+                createdAtEpochMillis = System.currentTimeMillis(),
+                sourceTool = SourceTool.IMPORTED,
             )
+            repository.save(doc)
+            onImported(doc)
         }
     }
 
     fun delete(document: PdfDocument) {
         viewModelScope.launch {
-            File(document.filePath).delete()
+            withContext(Dispatchers.IO) { File(document.filePath).delete() }
             repository.delete(document)
         }
-    }
-
-    private fun countPdfPages(file: File): Int = try {
-        android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-            android.graphics.pdf.PdfRenderer(pfd).use { renderer -> renderer.pageCount }
-        }
-    } catch (e: Exception) {
-        0
-    }
-
-    private fun queryDisplayName(uri: Uri): String? {
-        val cursor = context.contentResolver.query(uri, null, null, null, null) ?: return null
-        cursor.use {
-            val nameIndex = it.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
-            if (nameIndex >= 0 && it.moveToFirst()) return it.getString(nameIndex)
-        }
-        return null
     }
 }

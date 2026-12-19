@@ -1,5 +1,9 @@
 package com.kreativekoala.pdfgenius.ui.nav
 
+import android.net.Uri
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
@@ -27,6 +31,7 @@ import com.kreativekoala.pdfgenius.tools.password.PasswordToolScreen
 import com.kreativekoala.pdfgenius.tools.split.SplitToolScreen
 import com.kreativekoala.pdfgenius.ui.documents.DocumentListScreen
 import com.kreativekoala.pdfgenius.ui.settings.PDFSettingsScreen
+import com.kreativekoala.pdfgenius.ui.viewer.PdfViewerScreen
 import com.kreativekoala.pdfgenius.ui.tools.PDFToolsScreen
 import com.kreativekoala.pdfgenius.ui.tools.ToolRoute
 
@@ -40,10 +45,17 @@ private sealed class Tab(val route: String, val label: String) {
 private val TABS = listOf(Tab.Documents, Tab.Tools, Tab.Settings)
 
 @Composable
-fun PDFGeniusNavHost() {
+fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {}) {
     val navController = rememberNavController()
+    // After a tool saves a new PDF, show it in place of the tool screen.
+    fun openSaved(id: String, toolRoute: String) {
+        navController.navigate("viewer/$id") { popUpTo(toolRoute) { inclusive = true } }
+    }
 
     Scaffold(
+        // Each screen's own Scaffold/TopAppBar handles the status bar inset; the outer
+        // one only needs to leave room for the bottom bar.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             NavigationBar {
                 val currentEntry by navController.currentBackStackEntryAsState()
@@ -55,9 +67,9 @@ fun PDFGeniusNavHost() {
                         selected = selected,
                         onClick = {
                             navController.navigate(tab.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                // Always land on the tab's root screen, not a tool or viewer left open.
+                                popUpTo(navController.graph.findStartDestination().id)
                                 launchSingleTop = true
-                                restoreState = true
                             }
                         },
                         icon = {
@@ -79,16 +91,29 @@ fun PDFGeniusNavHost() {
         NavHost(
             navController = navController,
             startDestination = Tab.Documents.route,
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.padding(padding).consumeWindowInsets(WindowInsets.navigationBars),
         ) {
-            composable(Tab.Documents.route) { DocumentListScreen() }
+            composable(Tab.Documents.route) {
+                DocumentListScreen(
+                    onOpen = { id -> navController.navigate("viewer/$id") },
+                    incomingPdf = incomingPdf,
+                    onIncomingHandled = onIncomingHandled,
+                )
+            }
+            composable("viewer/{id}") { PdfViewerScreen(onBack = { navController.popBackStack() }) }
             composable(Tab.Tools.route) { PDFToolsScreen(navController) }
             composable(Tab.Settings.route) { PDFSettingsScreen() }
 
             // Full-screen tool flows, mirroring iOS presenting each tool as a sheet.
-            composable(ToolRoute.MERGE) { MergeToolScreen(onDone = { navController.popBackStack() }) }
-            composable(ToolRoute.SPLIT) { SplitToolScreen(onDone = { navController.popBackStack() }) }
-            composable(ToolRoute.COMPRESS) { CompressToolScreen(onDone = { navController.popBackStack() }) }
+            composable(ToolRoute.MERGE) {
+                MergeToolScreen(onDone = { navController.popBackStack() }, onSaved = { id -> openSaved(id, ToolRoute.MERGE) })
+            }
+            composable(ToolRoute.SPLIT) {
+                SplitToolScreen(onDone = { navController.popBackStack() }, onSaved = { id -> openSaved(id, ToolRoute.SPLIT) })
+            }
+            composable(ToolRoute.COMPRESS) {
+                CompressToolScreen(onDone = { navController.popBackStack() }, onSaved = { id -> openSaved(id, ToolRoute.COMPRESS) })
+            }
             composable(ToolRoute.CONVERT) { ConvertToolScreen(onDone = { navController.popBackStack() }) }
             composable(ToolRoute.PASSWORD) { PasswordToolScreen(onDone = { navController.popBackStack() }) }
             composable(ToolRoute.OCR) { OcrToolScreen(onDone = { navController.popBackStack() }) }

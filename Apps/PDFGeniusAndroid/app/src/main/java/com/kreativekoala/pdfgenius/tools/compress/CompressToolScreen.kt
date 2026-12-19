@@ -32,7 +32,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 /** Mirrors iOS CompressPDFView: pick a PDF, choose quality, compress, save. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CompressToolScreen(onDone: () -> Unit, viewModel: CompressToolViewModel = hiltViewModel()) {
+fun CompressToolScreen(onDone: () -> Unit, onSaved: (String) -> Unit, viewModel: CompressToolViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
 
@@ -40,7 +40,7 @@ fun CompressToolScreen(onDone: () -> Unit, viewModel: CompressToolViewModel = hi
         contract = ActivityResultContracts.GetContent(),
     ) { uri -> uri?.let(viewModel::pickFile) }
 
-    LaunchedEffect(state.success) { if (state.success) onDone() }
+    LaunchedEffect(state.savedDocumentId) { state.savedDocumentId?.let(onSaved) }
 
     Scaffold(
         topBar = {
@@ -74,9 +74,20 @@ fun CompressToolScreen(onDone: () -> Unit, viewModel: CompressToolViewModel = hi
                 state.result?.let { result ->
                     Text("Original: ${Formatter.formatShortFileSize(context, result.originalSize)}")
                     Text("Compressed: ${Formatter.formatShortFileSize(context, result.compressedSize)}")
-                    Text("Savings: ${"%.1f".format(result.savingsPercent)}%")
-                    Button(onClick = { viewModel.saveResult() }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                        Text("Save Compressed PDF")
+                    if (result.isSmaller) {
+                        Text("Savings: ${"%.1f".format(result.savingsPercent)}%")
+                        Button(onClick = { viewModel.saveResult() }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                            Text("Save Compressed PDF")
+                        }
+                    } else {
+                        Text(
+                            "This PDF is already compact: the compressed copy would not be smaller. " +
+                                "Try a lower quality, or keep the original.",
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                        Button(onClick = { viewModel.resetResult() }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                            Text("Try Again")
+                        }
                     }
                 } ?: run {
                     Button(

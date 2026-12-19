@@ -15,7 +15,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
@@ -26,6 +28,7 @@ data class CompressUiState(
     val result: PdfToolsEngine.CompressResult? = null,
     val outFile: File? = null,
     val success: Boolean = false,
+    val savedDocumentId: String? = null,
     val error: String? = null,
 )
 
@@ -42,7 +45,7 @@ class CompressToolViewModel @Inject constructor(
     fun pickFile(uri: Uri) {
         viewModelScope.launch {
             val file = PdfFileImporter.copyUriToWorkingFile(context, uri) ?: run {
-                _state.update { it.copy(error = "Failed to import file.") }
+                _state.update { it.copy(error = "Couldn't open that file. Choose a PDF that isn't password-protected.") }
                 return@launch
             }
             _state.update { it.copy(sourceFile = file, result = null) }
@@ -50,6 +53,11 @@ class CompressToolViewModel @Inject constructor(
     }
 
     fun setQuality(q: Int) = _state.update { it.copy(quality = q) }
+
+    fun resetResult() {
+        _state.value.outFile?.delete()
+        _state.update { it.copy(result = null, outFile = null) }
+    }
 
     fun compress() {
         val file = _state.value.sourceFile ?: return
@@ -72,11 +80,10 @@ class CompressToolViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val pdfDir = File(context.filesDir, "pdfs").apply { mkdirs() }
-                val name = "${source?.nameWithoutExtension ?: "Compressed"}_compressed_${System.currentTimeMillis()}.pdf"
+                val name = "${PdfFileImporter.outputName("${source?.nameWithoutExtension ?: "Document"} compressed")}.pdf"
                 val savedFile = File(pdfDir, name)
-                outFile.copyTo(savedFile, overwrite = true)
-                repository.save(
-                    PdfDocument(
+                withContext(Dispatchers.IO) { outFile.copyTo(savedFile, overwrite = true) }
+                val doc = PdfDocument(
                         title = savedFile.nameWithoutExtension,
                         filePath = savedFile.absolutePath,
                         pageCount = PdfFileImporter.countPdfPages(savedFile),
@@ -84,8 +91,8 @@ class CompressToolViewModel @Inject constructor(
                         createdAtEpochMillis = System.currentTimeMillis(),
                         sourceTool = SourceTool.COMPRESSED,
                     )
-                )
-                _state.update { it.copy(success = true) }
+                repository.save(doc)
+                _state.update { it.copy(success = true, savedDocumentId = doc.id) }
             } catch (e: Exception) {
                 _state.update { it.copy(error = e.message ?: "Failed to save compressed PDF.") }
             }

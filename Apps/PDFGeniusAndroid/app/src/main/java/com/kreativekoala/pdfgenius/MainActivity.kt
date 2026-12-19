@@ -1,6 +1,12 @@
 package com.kreativekoala.pdfgenius
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,10 +31,15 @@ class MainActivity : ComponentActivity() {
         // Play In-App Review prompt (the Android equivalent of iOS RatingKit).
         RatingKit.trackAppOpen(this)
 
+        // "Open with PDFGenius" from a file manager, browser or mail app. Only on a fresh
+        // start, so a rotation doesn't import the same file twice.
+        val incoming: Uri? = if (savedInstanceState == null && intent?.action == Intent.ACTION_VIEW) intent.data else null
+
         setContent {
+            var pending by remember { mutableStateOf(incoming) }
             PDFGeniusTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    PDFGeniusNavHost()
+                    PDFGeniusNavHost(incomingPdf = pending, onIncomingHandled = { pending = null })
                 }
             }
         }

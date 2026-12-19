@@ -17,6 +17,8 @@ class PdfDocumentRepository @Inject constructor(
 ) {
     fun observeDocuments(): Flow<List<PdfDocument>> = dao.observeAll()
 
+    suspend fun get(id: String): PdfDocument? = dao.getById(id)
+
     suspend fun save(document: PdfDocument) = dao.upsert(document)
 
     suspend fun delete(document: PdfDocument) = dao.delete(document)

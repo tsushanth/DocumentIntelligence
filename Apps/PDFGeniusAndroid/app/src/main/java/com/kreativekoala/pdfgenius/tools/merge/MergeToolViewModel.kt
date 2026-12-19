@@ -23,6 +23,7 @@ data class MergeUiState(
     val selectedFiles: List<File> = emptyList(),
     val isMerging: Boolean = false,
     val success: Boolean = false,
+    val savedDocumentId: String? = null,
     val error: String? = null,
 )
 
@@ -39,7 +40,13 @@ class MergeToolViewModel @Inject constructor(
     fun addFiles(uris: List<Uri>) {
         viewModelScope.launch {
             val copied = uris.mapNotNull { PdfFileImporter.copyUriToWorkingFile(context, it) }
-            _state.update { it.copy(selectedFiles = it.selectedFiles + copied) }
+            val failed = uris.size - copied.size
+            _state.update {
+                it.copy(
+                    selectedFiles = it.selectedFiles + copied,
+                    error = if (failed > 0) "$failed file(s) couldn't be opened. Choose PDFs that aren't password-protected." else null,
+                )
+            }
         }
     }
 
@@ -54,10 +61,9 @@ class MergeToolViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val outDir = File(context.filesDir, "pdfs").apply { mkdirs() }
-                val outFile = File(outDir, "Merged_${System.currentTimeMillis()}.pdf")
+                val outFile = File(outDir, "${PdfFileImporter.outputName("Merged")}.pdf")
                 engine.merge(files, outFile)
-                repository.save(
-                    PdfDocument(
+                val doc = PdfDocument(
                         title = outFile.nameWithoutExtension,
                         filePath = outFile.absolutePath,
                         pageCount = PdfFileImporter.countPdfPages(outFile),
@@ -65,8 +71,8 @@ class MergeToolViewModel @Inject constructor(
                         createdAtEpochMillis = System.currentTimeMillis(),
                         sourceTool = SourceTool.MERGED,
                     )
-                )
-                _state.update { it.copy(isMerging = false, success = true) }
+                repository.save(doc)
+                _state.update { it.copy(isMerging = false, success = true, savedDocumentId = doc.id) }
             } catch (e: Exception) {
                 _state.update { it.copy(isMerging = false, error = e.message ?: "Failed to merge PDFs.") }
             }

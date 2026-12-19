@@ -39,14 +39,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 /** Mirrors iOS MergePDFsView: pick 2+ PDFs, merge into one, save to the document list. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MergeToolScreen(onDone: () -> Unit, viewModel: MergeToolViewModel = hiltViewModel()) {
+fun MergeToolScreen(onDone: () -> Unit, onSaved: (String) -> Unit, viewModel: MergeToolViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetMultipleContents(),
     ) { uris -> if (uris.isNotEmpty()) viewModel.addFiles(uris) }
 
-    LaunchedEffect(state.success) { if (state.success) onDone() }
+    LaunchedEffect(state.savedDocumentId) { state.savedDocumentId?.let(onSaved) }
 
     Scaffold(
         topBar = {
@@ -56,6 +56,22 @@ fun MergeToolScreen(onDone: () -> Unit, viewModel: MergeToolViewModel = hiltView
                     IconButton(onClick = onDone) { Icon(Icons.Default.ArrowBack, contentDescription = "Cancel") }
                 },
             )
+        },
+        bottomBar = {
+            if (state.selectedFiles.isNotEmpty()) {
+                Row(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                    Button(
+                        onClick = { viewModel.merge() },
+                        enabled = state.selectedFiles.size >= 2 && !state.isMerging,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        if (state.isMerging) {
+                            CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp))
+                        }
+                        Text(if (state.selectedFiles.size < 2) "Add at least 2 PDFs" else "Merge ${state.selectedFiles.size} PDFs")
+                    }
+                }
+            }
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { picker.launch("application/pdf") }) {
@@ -80,18 +96,6 @@ fun MergeToolScreen(onDone: () -> Unit, viewModel: MergeToolViewModel = hiltView
                                 }
                             },
                         )
-                    }
-                }
-                Row(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                    Button(
-                        onClick = { viewModel.merge() },
-                        enabled = state.selectedFiles.size >= 2 && !state.isMerging,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        if (state.isMerging) {
-                            CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp))
-                        }
-                        Text("Merge ${state.selectedFiles.size} PDFs")
                     }
                 }
             }

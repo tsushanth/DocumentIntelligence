@@ -14,6 +14,9 @@ interface PdfDocumentDao {
     @Query("SELECT * FROM pdf_documents ORDER BY createdAtEpochMillis DESC")
     fun observeAll(): Flow<List<PdfDocument>>
 
+    @Query("SELECT * FROM pdf_documents WHERE id = :id")
+    suspend fun getById(id: String): PdfDocument?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(document: PdfDocument)
 

@@ -26,8 +26,8 @@ android {
         applicationId = "com.kreativekoala.pdfgenius"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -106,15 +106,6 @@ dependencies {
     // in PDFContentView's checkAppOpenPaywall())
     implementation(libs.androidx.datastore.preferences)
 
-    // Networking — reserved for future backend calls (iOS PromoOfferKit/RatingKit talk to
-    // paywallkit-api.fly.dev; nothing wired here yet, no real base URL committed)
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.moshi)
-    implementation(libs.okhttp)
-    implementation(libs.okhttp.logging)
-    implementation(libs.moshi)
-    ksp(libs.moshi.codegen)
-
     // ML Kit on-device text recognition (OCR tool) — free, no API key, no network call
     // required at runtime once the model is downloaded. Mirrors iOS OCRView's Vision
     // fallback (VNRecognizeTextRequest) for scanned/no-text-layer pages.
@@ -122,13 +113,10 @@ dependencies {
     // Lets us `.await()` ML Kit's Play-Services Task inside a suspend function.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
 
-    // Google Play Billing (paywall product purchases — PaywallKit-Android's PaywallView
-    // renders the UI; a BillingClient still needs to be wired for real purchases, see
-    // SubscriptionRepository TODO)
+    // Google Play Billing, used directly for the Pro subscriptions (see billing/BillingManager.kt)
     implementation("com.android.billingclient:billing-ktx:8.0.0")
 
-    // Shared portfolio libraries — reused rather than re-implemented, per house style
-    implementation(project(":paywallkit"))
+    // Shared portfolio rating prompt (Play In-App Review)
     implementation(project(":ratingkit"))
     implementation("com.google.android.play:review-ktx:2.0.2")
 

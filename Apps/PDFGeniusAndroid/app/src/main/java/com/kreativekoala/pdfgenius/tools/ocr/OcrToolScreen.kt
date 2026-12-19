@@ -25,6 +25,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.kreativekoala.pdfgenius.billing.OcrQuota
+import com.kreativekoala.pdfgenius.billing.PaywallSheet
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -79,13 +81,26 @@ fun OcrToolScreen(onDone: () -> Unit, viewModel: OcrToolViewModel = hiltViewMode
                     }
                 }
                 state.extractedText.isEmpty() -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Button(onClick = { viewModel.extract() }) { Text("Extract Text") }
+                    Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                        Button(onClick = { viewModel.extract() }) { Text("Extract Text") }
+                        val isPro by viewModel.billing.isPro.collectAsState()
+                        if (!isPro) {
+                            Text(
+                                "${viewModel.freeRemaining() ?: 0} of ${OcrQuota.FREE_PER_MONTH} free extractions left this month",
+                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                    }
                 }
                 else -> SelectionContainer {
                     Text(state.extractedText, modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()))
                 }
             }
             state.error?.let { err -> Text(err, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
+        }
+        if (state.showPaywall) {
+            PaywallSheet(billing = viewModel.billing, onDismiss = { viewModel.dismissPaywall() })
         }
     }
 }

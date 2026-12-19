@@ -1,16 +1,20 @@
-PDFGenius is a straightforward PDF toolkit that works entirely on your device — no account, no cloud upload, no internet connection required to use any tool.
+PDFGenius is a straightforward PDF toolkit that works entirely on your device: no account, no cloud upload, and no internet connection needed to use any tool.
 
 TOOLS INCLUDED
-• Merge — combine multiple PDFs into a single document, in the order you choose.
-• Split — pull out just the pages you need into a new PDF.
-• Compress — shrink a PDF's file size with an adjustable quality level, so you can see exactly how much space you save.
-• Convert to Images — turn every page of a PDF into a standalone PNG image.
-• OCR Text Extraction — pull readable text out of scanned or image-based PDF pages using on-device text recognition. No page ever leaves your phone to do this.
+• Merge: combine two or more PDFs into a single document, in the order you add them.
+• Split: pick just the pages you need and save them as a new PDF.
+• Compress: re-encode a PDF at the quality you choose and see the before and after size before you save it.
+• Convert to Images: turn every page of a PDF into a PNG image and save the ones you want to your gallery.
+• OCR Text Extraction: pull readable text out of scanned or image-based PDF pages with on-device text recognition, then copy it anywhere. No page ever leaves your phone.
 
-HOW YOUR FILES ARE HANDLED
-Every tool in PDFGenius processes your documents locally on your device. Imported and created PDFs are kept in a local library on your phone so you can find them again later.
+YOUR PDF LIBRARY
+Imported and created PDFs are kept in a local library on your phone. Tap one to read it, or share it to email, chat or cloud storage. You can also open a PDF from another app with "Open with PDFGenius".
 
-WHAT'S NOT IN YET
-Password protection is on our roadmap but not available in this release — the tool is visible in the app with a clear "Coming Soon" notice rather than a feature that silently does nothing.
+FREE, WITH AN OPTIONAL PRO PLAN
+Merge, split, compress, convert and the viewer are free with no limits. OCR includes 10 free extractions every month. PDFGenius Pro (monthly or yearly subscription) unlocks unlimited OCR. Cancel anytime in Google Play.
 
-PDFGenius is built for people who need quick, reliable PDF utilities without signing up for a service or trusting a stranger's server with their documents.
+GOOD TO KNOW
+Merge, split and compress save each page as a high-resolution image, so text in the new PDF can't be selected. The original files are never changed.
+Password protection is not available yet. It is shown in the app as "Coming soon".
+
+PDFGenius is built for people who want quick, reliable PDF tools without signing up for a service or trusting a stranger's server with their documents.

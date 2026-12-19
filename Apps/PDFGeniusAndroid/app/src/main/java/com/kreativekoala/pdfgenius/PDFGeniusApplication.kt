@@ -1,6 +1,7 @@
 package com.kreativekoala.pdfgenius
 
 import android.app.Application
+import com.kreativekoala.pdfgenius.tools.PdfFileImporter
 import com.kreativekoala.ratingkit.RatingKit
 import dagger.hilt.android.HiltAndroidApp
 
@@ -14,6 +15,9 @@ class PDFGeniusApplication : Application() {
         // and RatingKit.shared.trackAppOpen(). RatingKit-Android's trigger model
         // (trackAppOpen / trackAction / trackPurchase) mirrors the iOS one directly.
         RatingKit.init(this, appId = "pdfgenius_android")
+
+        // Temporary copies made by the tools are only needed while a tool is open.
+        Thread { PdfFileImporter.clearScratch(this) }.start()
 
         // TODO(business decision): iOS wires TikTok Events SDK, Facebook SDK, and
         // Apple Search Ads attribution (AttributionService) in PDFGeniusApp.init().

@@ -1,17 +1,26 @@
 package com.kreativekoala.pdfgenius.ui.tools
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CallMerge
+import androidx.compose.material.icons.filled.Compress
+import androidx.compose.material.icons.filled.ContentCut
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -38,17 +47,16 @@ object ToolRoute {
  * labeled "Coming soon" flow since it needs encryption support Android's built-in
  * PDF APIs don't provide.
  */
-data class PdfTool(val label: String, val isPro: Boolean, val route: String)
+data class PdfTool(val label: String, val caption: String, val route: String, val icon: ImageVector)
 
-// All tools free for the initial launch -- billing/paywall intentionally deferred,
-// see repo notes. Re-introduce isPro gating later if/when a paywall ships.
+// Every tool is free. OCR alone has a monthly free allowance (see OcrQuota); Pro lifts it.
 private val TOOLS = listOf(
-    PdfTool("Merge", isPro = false, route = ToolRoute.MERGE),
-    PdfTool("Split", isPro = false, route = ToolRoute.SPLIT),
-    PdfTool("Compress", isPro = false, route = ToolRoute.COMPRESS),
-    PdfTool("Convert", isPro = false, route = ToolRoute.CONVERT),
-    PdfTool("Password", isPro = false, route = ToolRoute.PASSWORD),
-    PdfTool("OCR", isPro = false, route = ToolRoute.OCR),
+    PdfTool("Merge", "Combine PDFs", ToolRoute.MERGE, Icons.Default.CallMerge),
+    PdfTool("Split", "Pick pages", ToolRoute.SPLIT, Icons.Default.ContentCut),
+    PdfTool("Compress", "Shrink file size", ToolRoute.COMPRESS, Icons.Default.Compress),
+    PdfTool("Convert", "Pages to images", ToolRoute.CONVERT, Icons.Default.Image),
+    PdfTool("OCR", "Extract text", ToolRoute.OCR, Icons.Default.TextFields),
+    PdfTool("Password", "Coming soon", ToolRoute.PASSWORD, Icons.Default.Lock),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,11 +75,10 @@ fun PDFToolsScreen(navController: NavController) {
 @Composable
 private fun ToolCard(tool: PdfTool, onClick: () -> Unit) {
     Card(modifier = Modifier.padding(8.dp).fillMaxSize().clickable(onClick = onClick)) {
-        Box(modifier = Modifier.padding(16.dp), contentAlignment = Alignment.Center) {
-            Text(tool.label)
-            if (tool.isPro) {
-                Icon(Icons.Default.Lock, contentDescription = "Pro feature")
-            }
+        Column(modifier = Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(tool.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
+            Text(tool.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+            Text(tool.caption, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

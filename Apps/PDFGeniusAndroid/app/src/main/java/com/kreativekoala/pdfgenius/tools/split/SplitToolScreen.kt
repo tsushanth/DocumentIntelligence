@@ -35,14 +35,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 /** Mirrors iOS SplitPDFView: pick one PDF, tap pages to extract into a new PDF. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SplitToolScreen(onDone: () -> Unit, viewModel: SplitToolViewModel = hiltViewModel()) {
+fun SplitToolScreen(onDone: () -> Unit, onSaved: (String) -> Unit, viewModel: SplitToolViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
     ) { uri -> uri?.let(viewModel::pickFile) }
 
-    LaunchedEffect(state.success) { if (state.success) onDone() }
+    LaunchedEffect(state.savedDocumentId) { state.savedDocumentId?.let(onSaved) }
 
     Scaffold(
         topBar = {

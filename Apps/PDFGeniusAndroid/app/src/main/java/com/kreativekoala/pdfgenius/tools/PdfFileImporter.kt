@@ -3,6 +3,8 @@ package com.kreativekoala.pdfgenius.tools
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 
@@ -14,9 +16,27 @@ import java.util.UUID
  */
 object PdfFileImporter {
 
-    fun copyUriToWorkingFile(context: Context, uri: Uri, subDir: String = "tool_inputs"): File? {
-        val dir = File(context.filesDir, subDir).apply { mkdirs() }
-        val displayName = queryDisplayName(context, uri) ?: "Input_${UUID.randomUUID().toString().take(6)}.pdf"
+    const val TOOL_INPUTS = "tool_inputs"
+
+    /** Removes temporary tool inputs and outputs left from earlier sessions. */
+    fun clearScratch(context: Context) {
+        File(context.filesDir, TOOL_INPUTS).deleteRecursively()
+        File(context.filesDir, "tool_outputs").deleteRecursively()
+        File(context.cacheDir, "converted_images").deleteRecursively()
+    }
+
+    /** A readable, unique name for a new PDF, e.g. "Merged 2026-12-18 22.50.31". */
+    fun outputName(prefix: String): String =
+        "$prefix ${java.text.SimpleDateFormat("yyyy-MM-dd HH.mm.ss", java.util.Locale.US).format(java.util.Date())}"
+
+    suspend fun copyUriToWorkingFile(context: Context, uri: Uri, subDir: String = TOOL_INPUTS): File? =
+        withContext(Dispatchers.IO) { copyBlocking(context, uri, subDir) }
+
+    private fun copyBlocking(context: Context, uri: Uri, subDir: String): File? {
+        // Tool inputs get their own folder each, so the original file name is kept as is.
+        val dir = if (subDir == TOOL_INPUTS) File(context.filesDir, "$subDir/${UUID.randomUUID()}") else File(context.filesDir, subDir)
+        dir.mkdirs()
+        val displayName = queryDisplayName(context, uri) ?: "Document_${UUID.randomUUID().toString().take(6)}.pdf"
         var destFile = File(dir, displayName)
         if (destFile.exists()) {
             destFile = File(dir, "${destFile.nameWithoutExtension}_${UUID.randomUUID().toString().take(6)}.pdf")
@@ -25,6 +45,11 @@ object PdfFileImporter {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 destFile.outputStream().use { output -> input.copyTo(output) }
             } ?: return null
+            if (countPdfPages(destFile) <= 0) {
+                // Not a readable PDF (wrong type, damaged or password-protected).
+                destFile.delete()
+                return null
+            }
             destFile
         } catch (e: Exception) {
             null
