@@ -14,6 +14,8 @@ class PDFGeniusApplication : Application() {
         // Mirrors iOS PDFGeniusApp.init()'s RatingKit.configure(appId: "pdfgenius", ...)
         // and RatingKit.shared.trackAppOpen(). RatingKit-Android's trigger model
         // (trackAppOpen / trackAction / trackPurchase) mirrors the iOS one directly.
+        // Review card and "Enjoying?" events as id-free daily counters (app_lifecycle.prompt_counters, family pulse). Before RatingKit.init.
+        com.kreativekoala.pdfgenius.feedback.RatingCounters.init(this)
         RatingKit.init(this, appId = "pdfgenius_android")
         com.kreativekoala.whatsnew.WhatsNew.init(this)
         // "Enjoying PDFGenius?" (RatingKit-Android :enjoy): EmailSink, nothing is sent unless the person emails it. See EnjoyPrompt.

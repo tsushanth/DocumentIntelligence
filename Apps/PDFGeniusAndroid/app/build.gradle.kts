@@ -28,6 +28,9 @@ android {
         targetSdk = 36
         versionCode = 4
         versionName = "1.0.2"
+        // Review-card counters (feedback/RatingCounters.kt): the per-app key for the lifecycle server. Blank = nothing is sent.
+        // Release: ORG_GRADLE_PROJECT_exitFeedbackKey="$(security find-generic-password -s LIFECYCLE_KEY_PDFGENIUS -a app-lifecycle -w)"
+        buildConfigField("String", "EXIT_FEEDBACK_KEY", "\"${(project.findProperty("exitFeedbackKey") as String?) ?: ""}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -120,6 +123,7 @@ dependencies {
     implementation(project(":ratingkit"))
     implementation(project(":whatsnew"))
     implementation(project(":enjoy"))
+    implementation(project(":usersignal"))
     implementation("com.google.android.play:review-ktx:2.0.2")
 
     // Testing
@@ -131,4 +135,12 @@ dependencies {
 
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
+}
+
+// A release bundle without the lifecycle key would ship the review-card counters switched off: refuse to build it.
+val exitFeedbackKeyForRelease = (project.findProperty("exitFeedbackKey") as String?).orEmpty()
+tasks.matching { it.name == "bundleRelease" }.configureEach {
+    doFirst {
+        if (exitFeedbackKeyForRelease.isBlank()) throw GradleException("exitFeedbackKey is not set (Keychain LIFECYCLE_KEY_PDFGENIUS, account app-lifecycle)")
+    }
 }
