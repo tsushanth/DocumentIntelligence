@@ -76,10 +76,18 @@ fun PDFSettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                 headlineContent = { Text("Manage subscription") },
                 supportingContent = { Text("Change or cancel in Google Play") },
                 modifier = Modifier.clickable {
-                    open("https://play.google.com/store/account/subscriptions?package=${context.packageName}")
+                    // Opens Play first; "Why are you cancelling?" is asked only when the user comes back.
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions?package=${context.packageName}")))
+                    }.onSuccess { com.kreativekoala.pdfgenius.feedback.ExitFeedback.onSubscriptionPageOpened(context) }
                 },
             )
             HorizontalDivider()
+            ListItem(
+                headlineContent = { Text("Something not working?") },
+                supportingContent = { Text("Tell us in two taps") },
+                modifier = Modifier.clickable { com.kreativekoala.pdfgenius.feedback.ExitFeedback.onSettingsFeedback(context) },
+            )
             ListItem(
                 headlineContent = { Text("Contact support") },
                 supportingContent = { Text("support@kreativekoala.llc") },

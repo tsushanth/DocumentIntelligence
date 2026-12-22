@@ -8,6 +8,11 @@ import dagger.hilt.android.HiltAndroidApp
 @HiltAndroidApp
 class PDFGeniusApplication : Application() {
 
+    companion object {
+        /** Ask on the first tool success, same day (as the apps that do ask: MeetingMind, RiddleVerse, TidyMail), so the card comes before Enjoying?. */
+        val RATING_CONFIG = com.kreativekoala.ratingkit.RatingPolicy.Config(minMoments = 1, minDaysSinceFirstOpen = 0)
+    }
+
     override fun onCreate() {
         super.onCreate()
 
@@ -16,7 +21,7 @@ class PDFGeniusApplication : Application() {
         // (trackAppOpen / trackAction / trackPurchase) mirrors the iOS one directly.
         // Review card and "Enjoying?" events as id-free daily counters (app_lifecycle.prompt_counters, family pulse). Before RatingKit.init.
         com.kreativekoala.pdfgenius.feedback.RatingCounters.init(this)
-        RatingKit.init(this, appId = "pdfgenius_android")
+        RatingKit.init(this, appId = "pdfgenius_android", config = RATING_CONFIG)
         com.kreativekoala.whatsnew.WhatsNew.init(this)
         // "Enjoying PDFGenius?" (RatingKit-Android :enjoy): EmailSink, nothing is sent unless the person emails it. See EnjoyPrompt.
         com.kreativekoala.enjoy.Enjoy.init(this, com.kreativekoala.enjoy.Enjoy.Config(appName = EnjoyPrompt.APP_NAME, sink = com.kreativekoala.enjoy.EmailSink(EnjoyPrompt.SUPPORT_EMAIL), replyEmail = "support@kreativekoala.llc"))
