@@ -38,6 +38,7 @@ import com.kreativekoala.pdfgenius.ui.settings.PDFSettingsScreen
 import com.kreativekoala.pdfgenius.ui.viewer.PdfViewerScreen
 import com.kreativekoala.pdfgenius.ui.tools.PDFToolsScreen
 import com.kreativekoala.pdfgenius.ui.tools.ToolRoute
+import com.kreativekoala.ratingkit.RatingKit
 import com.kreativekoala.whatsnew.WhatsNew
 import kotlinx.coroutines.delay
 
@@ -56,7 +57,7 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
     // After a tool saves a new PDF, show it in place of the tool screen.
     val appContext = LocalContext.current.applicationContext
     fun openSaved(id: String, toolRoute: String) {
-        // A tool saved a new PDF: a success for "Enjoying PDFGenius?", which may be offered once that PDF is on screen.
+        // A tool saved a new PDF: a success for Google's review card (asked once that PDF is on screen) and for "Enjoying PDFGenius?".
         EnjoyPrompt.recordToolSuccess(appContext, offerInViewer = true)
         navController.navigate("viewer/$id") { popUpTo(toolRoute) { inclusive = true } }
     }
@@ -106,6 +107,8 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
                 val activity = LocalContext.current as? Activity
                 LaunchedEffect(Unit) {
                     delay(1500)
+                    // Google's review card first, if a tool success is waiting (e.g. a convert); WhatsNew and Enjoy stay away after an ask.
+                    activity?.let { RatingKit.askIfPending(it) }
                     activity?.let { WhatsNew.maybeShow(it) }
                     // "Enjoying PDFGenius?" on the document list, after the WhatsNew moment (never both in one session).
                     delay(EnjoyPrompt.SHOW_DELAY_MS)
@@ -122,6 +125,9 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
                 LaunchedEffect(Unit) {
                     // Only when this viewer shows a PDF a tool just saved, never for a document opened from the list.
                     if (!EnjoyPrompt.takeViewerOffer()) return@LaunchedEffect
+                    delay(1500)
+                    // Google's review card before Enjoying?: in a session where RatingKit asks, Enjoy does not show.
+                    activity?.let { RatingKit.askIfPending(it) }
                     delay(EnjoyPrompt.SHOW_DELAY_MS)
                     activity?.let { EnjoyPrompt.maybeShow(it, EnjoyPrompt.PLACEMENT_AFTER_TOOL_SAVE) }
                 }

@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
         // paywall trigger; RatingKit-Android's trackAppOpen additionally drives the
         // Play In-App Review prompt (the Android equivalent of iOS RatingKit).
         RatingKit.trackAppOpen(this)
+        if (savedInstanceState == null) com.kreativekoala.pdfgenius.feedback.ExitFeedback.onColdStart(this)
 
         // "Open with PDFGenius" from a file manager, browser or mail app. Only on a fresh
         // start, so a rotation doesn't import the same file twice.
@@ -40,8 +41,20 @@ class MainActivity : ComponentActivity() {
             PDFGeniusTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     PDFGeniusNavHost(incomingPdf = pending, onIncomingHandled = { pending = null })
+                    com.kreativekoala.pdfgenius.feedback.ExitFeedbackHost()
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // "Why are you cancelling?" when the user comes back from Google Play's subscription page.
+        com.kreativekoala.pdfgenius.feedback.ExitFeedback.onVisible(this, true)
+    }
+
+    override fun onPause() {
+        com.kreativekoala.pdfgenius.feedback.ExitFeedback.onVisible(this, false)
+        super.onPause()
     }
 }
