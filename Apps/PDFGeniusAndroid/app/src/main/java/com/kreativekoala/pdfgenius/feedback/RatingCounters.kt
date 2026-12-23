@@ -62,11 +62,8 @@ object RatingCounters {
     fun init(context: Context) {
         enabled = !BuildConfig.DEBUG && Build.VERSION.SDK_INT >= 26 && BuildConfig.EXIT_FEEDBACK_KEY.isNotBlank() &&
             !isTestLab(context)
-        val app = context.applicationContext
         com.kreativekoala.ratingkit.RatingKit.setEventListener { e ->
             Log.i(LOG_TAG, "${e.analyticsName} ${e.analyticsParams}")
-            // Card first: Enjoying? stays away until the review card was asked once (EnjoyPrompt.mayOffer).
-            if (e is RatingEvent.AskAttempted) com.kreativekoala.pdfgenius.EnjoyPrompt.noteCardAsked(app)
             forRating(e)?.let { send(it) }
         }
         com.kreativekoala.enjoy.Enjoy.setEventListener { name, params -> forEnjoy(name, params)?.let { send(it) } }

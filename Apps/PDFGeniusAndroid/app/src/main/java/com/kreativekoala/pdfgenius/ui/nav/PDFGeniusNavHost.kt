@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -153,7 +154,23 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
                 )
             }
             composable(ToolRoute.PASSWORD) { PasswordToolScreen(onDone = { navController.popBackStack() }) }
-            composable(ToolRoute.OCR) { OcrToolScreen(onDone = { navController.popBackStack() }) }
+            composable(ToolRoute.OCR) {
+                val activity = LocalContext.current as? Activity
+                var extracted by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                LaunchedEffect(extracted) {
+                    // Only once OCR has produced text, on the result screen (never while it works or over the paywall).
+                    if (extracted == 0) return@LaunchedEffect
+                    delay(1500)
+                    // Google's review card before Enjoying?: in a session where RatingKit asks, Enjoy does not show.
+                    activity?.let { RatingKit.askIfPending(it) }
+                    delay(EnjoyPrompt.SHOW_DELAY_MS)
+                    activity?.let { EnjoyPrompt.maybeShow(it, EnjoyPrompt.PLACEMENT_AFTER_OCR) }
+                }
+                OcrToolScreen(
+                    onDone = { navController.popBackStack() },
+                    onExtracted = { EnjoyPrompt.recordOcrSuccess(appContext); extracted++ },
+                )
+            }
         }
     }
 }

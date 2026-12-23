@@ -36,8 +36,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 /** Mirrors iOS OCRView: pick a PDF, run on-device OCR, show selectable/copyable text. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OcrToolScreen(onDone: () -> Unit, viewModel: OcrToolViewModel = hiltViewModel()) {
+fun OcrToolScreen(onDone: () -> Unit, onExtracted: () -> Unit = {}, viewModel: OcrToolViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
+    // Text came out of a PDF: the tool's completed action (for "Enjoying PDFGenius?", offered by the caller on this result).
+    val hasText = state.extractedText.isNotEmpty()
+    androidx.compose.runtime.LaunchedEffect(hasText) { if (hasText) onExtracted() }
     val context = LocalContext.current
 
     val picker = rememberLauncherForActivityResult(
