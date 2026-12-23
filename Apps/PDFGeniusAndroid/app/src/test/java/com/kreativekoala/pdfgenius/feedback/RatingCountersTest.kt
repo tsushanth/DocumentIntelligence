@@ -25,7 +25,26 @@ class RatingCountersTest {
         assertEquals("enjoy_yes" to LifecycleEvent.ANSWERED, RatingCounters.forEnjoy("enjoy_yes"))
         assertEquals("enjoy_no" to LifecycleEvent.ANSWERED, RatingCounters.forEnjoy("enjoy_no"))
         assertEquals("enjoy" to LifecycleEvent.DISMISSED, RatingCounters.forEnjoy("enjoy_dismissed"))
-        assertNull(RatingCounters.forEnjoy("enjoy_feedback_sent"))
+    }
+
+    @Test fun enjoyFeedbackStepAndAbandonBecomeCounters() {
+        assertEquals("enjoy_feedback" to LifecycleEvent.DISMISSED, RatingCounters.forEnjoy("enjoy_skip", mapOf("via" to "button")))
+        assertEquals("enjoy_feedback" to LifecycleEvent.DISMISSED, RatingCounters.forEnjoy("enjoy_skip", mapOf("via" to "close")))
+        assertEquals("enjoy_feedback_sent" to LifecycleEvent.ANSWERED, RatingCounters.forEnjoy("enjoy_feedback_sent", mapOf("has_text" to "true")))
+        assertEquals("enjoy_email_opened" to LifecycleEvent.ANSWERED, RatingCounters.forEnjoy("enjoy_email_opened", mapOf("has_text" to "false")))
+        assertEquals("enjoy" to LifecycleEvent.IGNORED, RatingCounters.forEnjoy("enjoy_abandoned", mapOf("step" to "question", "how" to "detached")))
+        assertEquals("enjoy_feedback" to LifecycleEvent.IGNORED, RatingCounters.forEnjoy("enjoy_abandoned", mapOf("step" to "feedback", "how" to "host_dismiss")))
+        assertEquals("enjoy" to LifecycleEvent.IGNORED, RatingCounters.forEnjoy("enjoy_abandoned"))
+        assertNull(RatingCounters.forEnjoy("enjoy_something_new"))
+        assertNull(RatingCounters.forEnjoy("enjoy_something_new", mapOf("step" to "feedback")))
+    }
+
+    @Test fun newEnjoyTriggersPassTheServerPattern() {
+        val names = listOf("enjoy_skip", "enjoy_feedback_sent", "enjoy_email_opened", "enjoy_abandoned")
+        val triggers = names.mapNotNull { RatingCounters.forEnjoy(it)?.first } +
+            listOfNotNull(RatingCounters.forEnjoy("enjoy_abandoned", mapOf("step" to "feedback"))?.first)
+        assertEquals(5, triggers.size)
+        for (t in triggers) assertTrue(t, Regex("^[A-Za-z0-9][A-Za-z0-9_.-]{0,47}$").matches(t))
     }
 
     @Test fun triggersPassTheServerPattern() {
