@@ -15,9 +15,22 @@ class RatingCardFirstTest {
         assertEquals(RatingPolicy.Decision.Ask, RatingPolicy.decide(state, now, PDFGeniusApplication.RATING_CONFIG, RatingPolicy.Trigger.MOMENT))
     }
 
-    @Test fun enjoyIsNeverOfferedBeforeTheCard() {
-        assertFalse(EnjoyPrompt.mayOffer(cardAskedOnce = false))
-        assertTrue(EnjoyPrompt.mayOffer(cardAskedOnce = true))
+    /** Enjoying? has no app-side gate on top of the library (owner 2026-12-23): no "card asked once" or count checks. */
+    @Test fun enjoyHasNoAppSideGate() {
+        val enjoy = File("src/main/java/com/kreativekoala/pdfgenius/EnjoyPrompt.kt").readText()
+        assertFalse(enjoy.contains("mayOffer"))
+        assertFalse(enjoy.contains("cardAskedOnce"))
+        assertTrue(enjoy.contains("return Enjoy.maybeShow(activity, placement)"))
+    }
+
+    /** Every tool result is an Enjoy success: merge/split/compress (openSaved), convert, and OCR. */
+    @Test fun everyToolResultRecordsEnjoy() {
+        val nav = File("src/main/java/com/kreativekoala/pdfgenius/ui/nav/PDFGeniusNavHost.kt").readText()
+        assertEquals(2, Regex(Regex.escape("EnjoyPrompt.recordToolSuccess(")).findAll(nav).count())
+        assertTrue(nav.contains("onExtracted = { EnjoyPrompt.recordOcrSuccess(appContext); extracted++ }"))
+        for (tool in listOf("MERGE", "SPLIT", "COMPRESS")) assertTrue(tool, nav.contains("openSaved(id, ToolRoute.$tool)"))
+        val ocr = File("src/main/java/com/kreativekoala/pdfgenius/tools/ocr/OcrToolScreen.kt").readText()
+        assertTrue(ocr.contains("if (hasText) onExtracted()"))
     }
 
     /** Wiring guard: every tool success feeds RatingKit, and each Enjoy placement asks RatingKit first. */
@@ -36,6 +49,6 @@ class RatingCardFirstTest {
             placements++
             from = i + 1
         }
-        assertEquals(2, placements)
+        assertEquals(3, placements)
     }
 }
