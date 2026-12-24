@@ -37,12 +37,12 @@ object EnjoyPrompt {
     fun recordToolSuccess(context: Context, offerInViewer: Boolean) {
         // The same success feeds Google's review card (RatingKit) and Enjoying?; each placement asks RatingKit first.
         com.kreativekoala.ratingkit.RatingKit.recordSuccess(context)
-        Enjoy.recordSuccess(context)
+        Enjoy.recordSuccess(context, "tool_finished")
         if (offerInViewer) viewerOffer = true
     }
 
     /** OCR extracted text: an Enjoy success only (OCR never fed the review card, and its schedule stays as it is). */
-    fun recordOcrSuccess(context: Context) = Enjoy.recordSuccess(context)
+    fun recordOcrSuccess(context: Context) = Enjoy.recordSuccess(context, "ocr_done")
 
     /** True once after a tool saved a PDF and opened it in the viewer. */
     @Synchronized
