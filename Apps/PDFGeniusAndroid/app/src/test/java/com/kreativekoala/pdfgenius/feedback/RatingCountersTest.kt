@@ -67,6 +67,6 @@ class RatingCountersTest {
 
     @Test fun debugBuildsSendNothing() {
         val src = File("src/main/java/com/kreativekoala/pdfgenius/feedback/RatingCounters.kt").readText()
-        assertTrue(src.contains("!BuildConfig.DEBUG") && src.contains("isTestLab(context)"))
+        assertTrue(src.contains("!BuildConfig.DEBUG") && src.contains("RobotDevice.tagTrigger(counter.first, robot)"))
     }
 }
