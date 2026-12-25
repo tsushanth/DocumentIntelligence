@@ -15,6 +15,8 @@ class PDFGeniusApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Device facts on every UserSignalKit answer and counter (robot filtering, owner 2026-12-25). Evaluated on the sender's thread.
+        com.kreativekoala.usersignal.WireExtras.supplier = { com.kreativekoala.ratingkit.DeviceTags.fields(this) }
 
         // Mirrors iOS PDFGeniusApp.init()'s RatingKit.configure(appId: "pdfgenius", ...)
         // and RatingKit.shared.trackAppOpen(). RatingKit-Android's trigger model
