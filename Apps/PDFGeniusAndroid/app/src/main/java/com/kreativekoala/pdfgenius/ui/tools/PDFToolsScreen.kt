@@ -67,7 +67,10 @@ fun PDFToolsScreen(navController: NavController) {
             columns = GridCells.Fixed(2),
             modifier = Modifier.fillMaxSize().padding(padding).padding(12.dp),
         ) {
-            items(TOOLS) { tool -> ToolCard(tool, onClick = { navController.navigate(tool.route) }) }
+            items(TOOLS) { tool -> ToolCard(tool, onClick = {
+                com.kreativekoala.pdfgenius.feedback.FeatureEvents.record("tool_opened_" + tool.route.removePrefix("tool_"))
+                navController.navigate(tool.route)
+            }) }
         }
     }
 }

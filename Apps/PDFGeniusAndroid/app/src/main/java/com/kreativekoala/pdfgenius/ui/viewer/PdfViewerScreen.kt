@@ -134,6 +134,7 @@ fun sharePdf(context: Context, document: PdfDocument) {
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
+    com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.PDF_SHARED)
     context.startActivity(Intent.createChooser(send, "Share ${document.title}"))
 }
 

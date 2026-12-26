@@ -25,6 +25,8 @@ class PDFGeniusApplication : Application() {
         com.kreativekoala.pdfgenius.feedback.RatingCounters.init(this)
         // First open and first core action (a finished PDF tool) as two once-per-install, id-free counters (Activation.kt, dashboard row 26).
         com.kreativekoala.pdfgenius.feedback.Activation.start(this)
+        // Feature use (each tool opened/finished, import, view, share, paywall) as id-free daily counters (FeatureEvents.kt, dashboard row 31).
+        com.kreativekoala.pdfgenius.feedback.FeatureEvents.init(this)
         RatingKit.init(this, appId = "pdfgenius_android", config = RATING_CONFIG)
         com.kreativekoala.whatsnew.WhatsNew.init(this)
         // "Enjoying PDFGenius?" (RatingKit-Android :enjoy): EmailSink, nothing is sent unless the person emails it. See EnjoyPrompt.

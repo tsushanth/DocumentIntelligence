@@ -57,6 +57,7 @@ class DocumentListViewModel @Inject constructor(
                 sourceTool = SourceTool.IMPORTED,
             )
             repository.save(doc)
+            com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.PDF_IMPORTED)
             onImported(doc)
         }
     }
