@@ -166,6 +166,7 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
                 LaunchedEffect(extracted) {
                     // Only once OCR has produced text, on the result screen (never while it works or over the paywall).
                     if (extracted == 0) return@LaunchedEffect
+                    FeatureEvents.record(FeatureEvents.TOOL_FINISHED_OCR)
                     delay(1500)
                     // Google's review card before Enjoying?: in a session where RatingKit asks, Enjoy does not show.
                     activity?.let { RatingKit.askIfPending(it) }
@@ -174,7 +175,7 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
                 }
                 OcrToolScreen(
                     onDone = { navController.popBackStack() },
-                    onExtracted = { EnjoyPrompt.recordOcrSuccess(appContext); FeatureEvents.record(FeatureEvents.TOOL_FINISHED_OCR); extracted++ },
+                    onExtracted = { EnjoyPrompt.recordOcrSuccess(appContext); extracted++ },
                 )
             }
         }
