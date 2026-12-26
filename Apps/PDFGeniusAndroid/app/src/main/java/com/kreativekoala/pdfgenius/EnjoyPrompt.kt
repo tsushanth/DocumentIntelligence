@@ -36,6 +36,7 @@ object EnjoyPrompt {
 
     fun recordToolSuccess(context: Context, offerInViewer: Boolean) {
         // The same success feeds Google's review card (RatingKit) and Enjoying?; each placement asks RatingKit first.
+        com.kreativekoala.pdfgenius.feedback.Activation.coreDone()
         com.kreativekoala.ratingkit.RatingKit.recordSuccess(context)
         Enjoy.recordSuccess(context, "tool_finished")
         if (offerInViewer) viewerOffer = true
