@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 @main
@@ -14,19 +15,31 @@ struct DocuScanAIApp: App {
 }
 
 /// Global app state
+@MainActor
 class AppState: ObservableObject {
     @Published var isProUser: Bool = false
     @Published var showPaywall: Bool = false
-    
+
+    private var cancellables = Set<AnyCancellable>()
+
     init() {
+        // Mirror the subscription tier reported by SubscriptionManager
+        SubscriptionManager.shared.$subscriptionTier
+            .map { $0 == .pro }
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] isPro in
+                self?.isProUser = isPro
+            }
+            .store(in: &cancellables)
+
         // Check subscription status on launch
         Task {
             await checkSubscription()
         }
     }
-    
-    @MainActor
+
     func checkSubscription() async {
-        // Will integrate with StoreKitManager
+        await SubscriptionManager.shared.refreshCustomerInfo()
     }
 }
