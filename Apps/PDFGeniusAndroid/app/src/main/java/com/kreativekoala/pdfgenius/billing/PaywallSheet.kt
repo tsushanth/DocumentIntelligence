@@ -45,7 +45,10 @@ fun PaywallSheet(billing: BillingManager, onDismiss: () -> Unit, reachedLimit: B
     val message by billing.message.collectAsState()
     val context = LocalContext.current
 
-    LaunchedEffect(Unit) { if (plans.isEmpty()) billing.refresh() }
+    LaunchedEffect(Unit) {
+        com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.PAYWALL_SHOWN)
+        if (plans.isEmpty()) billing.refresh()
+    }
     LaunchedEffect(isPro) { if (isPro) onDismiss() }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {

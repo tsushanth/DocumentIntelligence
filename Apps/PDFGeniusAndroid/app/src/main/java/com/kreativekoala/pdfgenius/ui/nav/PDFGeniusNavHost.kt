@@ -28,6 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.kreativekoala.pdfgenius.EnjoyPrompt
+import com.kreativekoala.pdfgenius.feedback.FeatureEvents
 import com.kreativekoala.pdfgenius.tools.compress.CompressToolScreen
 import com.kreativekoala.pdfgenius.tools.convert.ConvertToolScreen
 import com.kreativekoala.pdfgenius.tools.merge.MergeToolScreen
@@ -60,6 +61,7 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
     fun openSaved(id: String, toolRoute: String) {
         // A tool saved a new PDF: a success for Google's review card (asked once that PDF is on screen) and for "Enjoying PDFGenius?".
         EnjoyPrompt.recordToolSuccess(appContext, offerInViewer = true)
+        FeatureEvents.record("tool_finished_" + toolRoute.removePrefix("tool_"))
         navController.navigate("viewer/$id") { popUpTo(toolRoute) { inclusive = true } }
     }
 
@@ -124,6 +126,7 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
             composable("viewer/{id}") {
                 val activity = LocalContext.current as? Activity
                 LaunchedEffect(Unit) {
+                    FeatureEvents.record(FeatureEvents.PDF_VIEWED)
                     // Only when this viewer shows a PDF a tool just saved, never for a document opened from the list.
                     if (!EnjoyPrompt.takeViewerOffer()) return@LaunchedEffect
                     delay(1500)
@@ -150,7 +153,10 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
             composable(ToolRoute.CONVERT) {
                 ConvertToolScreen(
                     onDone = { navController.popBackStack() },
-                    onConverted = { EnjoyPrompt.recordToolSuccess(appContext, offerInViewer = false) },
+                    onConverted = {
+                        EnjoyPrompt.recordToolSuccess(appContext, offerInViewer = false)
+                        FeatureEvents.record(FeatureEvents.TOOL_FINISHED_CONVERT)
+                    },
                 )
             }
             composable(ToolRoute.PASSWORD) { PasswordToolScreen(onDone = { navController.popBackStack() }) }
@@ -168,7 +174,7 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
                 }
                 OcrToolScreen(
                     onDone = { navController.popBackStack() },
-                    onExtracted = { EnjoyPrompt.recordOcrSuccess(appContext); extracted++ },
+                    onExtracted = { EnjoyPrompt.recordOcrSuccess(appContext); FeatureEvents.record(FeatureEvents.TOOL_FINISHED_OCR); extracted++ },
                 )
             }
         }
