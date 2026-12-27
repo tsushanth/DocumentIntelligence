@@ -86,6 +86,7 @@ class PdfViewerViewModel @Inject constructor(
         viewModelScope.launch {
             val doc = repository.get(documentId)
             if (doc == null) {
+                com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.PDF_VIEW_FAIL_MISSING)
                 _state.value = ViewerUiState(error = "This document is no longer in your library.")
                 return@launch
             }
@@ -101,6 +102,7 @@ class PdfViewerViewModel @Inject constructor(
                 }
                 _state.value = ViewerUiState(document = doc, pageSizes = sizes)
             } catch (e: Exception) {
+                com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.PDF_VIEW_FAIL)
                 _state.value = ViewerUiState(document = doc, error = "Couldn't open this PDF.")
             }
         }

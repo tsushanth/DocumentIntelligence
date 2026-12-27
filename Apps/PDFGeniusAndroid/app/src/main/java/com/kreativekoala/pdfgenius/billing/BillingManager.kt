@@ -194,11 +194,14 @@ class BillingManager @Inject constructor(
             ).build()
         val result = client.launchBillingFlow(activity, params)
         if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+            com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.purchaseStep(result.responseCode))
             _message.value = "Couldn't start the purchase. Please try again."
         }
     }
 
     override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
+        // Id-free outcome counter (response-code bucket only, no order or product ids).
+        com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.purchaseStep(result.responseCode, purchases.orEmpty().any { it.purchaseState == Purchase.PurchaseState.PURCHASED }))
         when (result.responseCode) {
             BillingClient.BillingResponseCode.OK -> scope.launch { handlePurchases(purchases.orEmpty(), replaceAll = false) }
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> scope.launch { loadPurchases() }

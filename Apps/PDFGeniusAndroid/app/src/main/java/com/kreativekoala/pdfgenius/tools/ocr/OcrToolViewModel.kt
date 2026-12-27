@@ -61,8 +61,10 @@ class OcrToolViewModel @Inject constructor(
             try {
                 val text = engine.extractText(file)
                 if (!billing.isPro.value) quota.recordUse()
+                com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordOcrResult(text)
                 _state.update { it.copy(isExtracting = false, extractedText = text) }
             } catch (e: Exception) {
+                com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_OCR, e)
                 _state.update { it.copy(isExtracting = false, error = e.message ?: "Failed to extract text.") }
             }
         }

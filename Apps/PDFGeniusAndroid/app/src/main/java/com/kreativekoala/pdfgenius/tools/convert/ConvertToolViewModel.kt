@@ -62,6 +62,7 @@ class ConvertToolViewModel @Inject constructor(
                     it.copy(isConverting = false, convertedImages = images, selectedIndices = images.indices.toSet())
                 }
             } catch (e: Exception) {
+                com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_CONVERT, e)
                 _state.update { it.copy(isConverting = false, error = e.message ?: "Failed to convert PDF.") }
             }
         }
@@ -92,6 +93,7 @@ class ConvertToolViewModel @Inject constructor(
                 val saved = withContext(Dispatchers.IO) { saveToGallery(images) }
                 _state.update { it.copy(savedCount = saved, success = saved > 0) }
             } catch (e: Exception) {
+                com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_CONVERT, e)
                 _state.update { it.copy(error = e.message ?: "Failed to save images.") }
             }
         }

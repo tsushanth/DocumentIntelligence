@@ -74,6 +74,7 @@ class MergeToolViewModel @Inject constructor(
                 repository.save(doc)
                 _state.update { it.copy(isMerging = false, success = true, savedDocumentId = doc.id) }
             } catch (e: Exception) {
+                com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_MERGE, e)
                 _state.update { it.copy(isMerging = false, error = e.message ?: "Failed to merge PDFs.") }
             }
         }

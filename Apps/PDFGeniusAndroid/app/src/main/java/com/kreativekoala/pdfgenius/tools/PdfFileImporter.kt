@@ -44,14 +44,16 @@ object PdfFileImporter {
         return try {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 destFile.outputStream().use { output -> input.copyTo(output) }
-            } ?: return null
+            } ?: run { com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.PDF_IMPORT_FAIL); return null }
             if (countPdfPages(destFile) <= 0) {
                 // Not a readable PDF (wrong type, damaged or password-protected).
                 destFile.delete()
+                com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.PDF_IMPORT_FAIL_UNREADABLE)
                 return null
             }
             destFile
         } catch (e: Exception) {
+            com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.PDF_IMPORT_FAIL)
             null
         }
     }

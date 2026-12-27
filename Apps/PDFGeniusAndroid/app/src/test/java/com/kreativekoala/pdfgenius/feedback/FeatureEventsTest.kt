@@ -52,7 +52,9 @@ class FeatureEventsTest {
     }
 
     @Test fun stepListIsComplete() {
-        assertEquals(setOf("tool_opened_merge", "tool_opened_split", "tool_opened_compress", "tool_opened_convert", "tool_opened_ocr", "tool_opened_password", "tool_finished_merge", "tool_finished_split", "tool_finished_compress", "tool_finished_convert", "tool_finished_ocr", "pdf_imported", "pdf_viewed", "pdf_shared", "paywall_shown"), FeatureEvents.STEPS)
+        assertEquals(setOf("tool_opened_merge", "tool_opened_split", "tool_opened_compress", "tool_opened_convert", "tool_opened_ocr", "tool_opened_password", "tool_finished_merge", "tool_finished_split", "tool_finished_compress", "tool_finished_convert", "tool_finished_ocr", "pdf_imported", "pdf_viewed", "pdf_shared", "paywall_shown",
+            "pdf_import_fail", "pdf_import_fail_unreadable", "tool_failed_merge", "tool_failed_split", "tool_failed_compress", "tool_failed_convert", "tool_failed_ocr", "ocr_no_text",
+            "pdf_view_fail", "pdf_view_fail_missing", "purchase_ok", "purchase_pending", "purchase_cancelled", "purchase_owned", "purchase_fail_network", "purchase_fail_other"), FeatureEvents.STEPS)
     }
 
     @Test fun everyToolRouteHasOpenedAndFinishedSteps() {
@@ -67,5 +69,49 @@ class FeatureEventsTest {
             // Password is a coming-soon screen: it can be opened but never finishes.
             if (tool != "password") assertTrue(r, "tool_finished_$tool" in FeatureEvents.STEPS)
         }
+    }
+
+    // ---- failure counters (owner 2026-12-26) ----
+
+    private fun captured(block: () -> Unit): List<String> {
+        val seen = mutableListOf<String>()
+        FeatureEvents.testSink = { seen += it }
+        try { block() } finally { FeatureEvents.testSink = null }
+        return seen
+    }
+
+    @Test fun everyToolThatCanFinishCanAlsoFail() {
+        for (s in FeatureEvents.STEPS.filter { it.startsWith("tool_finished_") }) {
+            assertTrue(s, s.replace("tool_finished_", "tool_failed_") in FeatureEvents.STEPS)
+        }
+    }
+
+    @Test fun caughtToolErrorIsCountedButCancellationIsNot() {
+        assertEquals(listOf("tool_failed_merge"), captured { FeatureEvents.recordFailure(FeatureEvents.TOOL_FAILED_MERGE, IllegalStateException("x")) })
+        assertEquals(emptyList<String>(), captured { FeatureEvents.recordFailure(FeatureEvents.TOOL_FAILED_MERGE, kotlinx.coroutines.CancellationException("closed")) })
+    }
+
+    @Test fun ocrWithNoTextIsCountedAndTextIsNot() {
+        assertEquals(listOf("ocr_no_text"), captured { FeatureEvents.recordOcrResult("  \n ") })
+        assertEquals(emptyList<String>(), captured { FeatureEvents.recordOcrResult("Invoice 42") })
+    }
+
+    @Test fun purchaseResponseCodesMapToFixedBuckets() {
+        val c = com.android.billingclient.api.BillingClient.BillingResponseCode::class.java
+        fun code(name: String) = c.getField(name).getInt(null)
+        assertEquals("purchase_ok", FeatureEvents.purchaseStep(code("OK"), purchased = true))
+        assertEquals("purchase_pending", FeatureEvents.purchaseStep(code("OK"), purchased = false))
+        assertEquals("purchase_cancelled", FeatureEvents.purchaseStep(code("USER_CANCELED")))
+        assertEquals("purchase_owned", FeatureEvents.purchaseStep(code("ITEM_ALREADY_OWNED")))
+        for (n in listOf("SERVICE_DISCONNECTED", "SERVICE_UNAVAILABLE", "BILLING_UNAVAILABLE", "NETWORK_ERROR")) assertEquals(n, "purchase_fail_network", FeatureEvents.purchaseStep(code(n)))
+        for (n in listOf("ERROR", "DEVELOPER_ERROR", "ITEM_UNAVAILABLE", "FEATURE_NOT_SUPPORTED", "ITEM_NOT_OWNED")) assertEquals(n, "purchase_fail_other", FeatureEvents.purchaseStep(code(n)))
+        for (code in -3..12) assertTrue("$code", FeatureEvents.purchaseStep(code) in FeatureEvents.STEPS)
+    }
+
+    @Test fun failureStepsAreSentOnlyOncePerDayLikeTheOthers() {
+        val sent = mutableListOf<String>()
+        val t = FeatureEvents.Tracker(MapStore(), FeatureEvents.STEPS, { "2026-12-26" }) { sent += it; true }
+        t.step(FeatureEvents.PDF_IMPORT_FAIL_UNREADABLE); t.step(FeatureEvents.PDF_IMPORT_FAIL_UNREADABLE); t.step(FeatureEvents.PURCHASE_FAIL_NETWORK)
+        assertEquals(listOf("step.pdf_import_fail_unreadable", "step.purchase_fail_network"), sent)
     }
 }

@@ -78,6 +78,7 @@ class SplitToolViewModel @Inject constructor(
                 repository.save(doc)
                 _state.update { it.copy(isSplitting = false, success = true, savedDocumentId = doc.id) }
             } catch (e: Exception) {
+                com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_SPLIT, e)
                 _state.update { it.copy(isSplitting = false, error = e.message ?: "Failed to split PDF.") }
             }
         }
