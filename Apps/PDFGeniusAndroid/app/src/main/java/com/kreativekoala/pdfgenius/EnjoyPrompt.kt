@@ -6,7 +6,7 @@ import com.kreativekoala.enjoy.Enjoy
 
 /**
  * App glue for "Enjoying PDFGenius?" (RatingKit-Android `:enjoy`). The module owns eligibility: any tool result counts, from
- * the first one; at most once per app session and only in a session with a tool result; after Yes 14 days, after No 3 days,
+ * the first one; at most once per app session and only in a session with a tool result; after Yes 3 days, after No 3 days,
  * after a dismissal the next session. Never in a session where RatingKit asked for a review or the WhatsNew card showed.
  *
  * A success is a tool that produced a result: merge, split or compress saving a new PDF, convert saving images as PDF
