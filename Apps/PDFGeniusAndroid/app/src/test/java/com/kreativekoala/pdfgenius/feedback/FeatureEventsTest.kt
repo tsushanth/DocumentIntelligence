@@ -94,6 +94,10 @@ class FeatureEventsTest {
     @Test fun ocrWithNoTextIsCountedAndTextIsNot() {
         assertEquals(listOf("ocr_no_text"), captured { FeatureEvents.recordOcrResult("  \n ") })
         assertEquals(emptyList<String>(), captured { FeatureEvents.recordOcrResult("Invoice 42") })
+        // The engine returns a fixed message, not "", when nothing was found (seen on the phone test).
+        assertEquals(listOf("ocr_no_text"), captured { FeatureEvents.recordOcrResult(com.kreativekoala.pdfgenius.tools.PdfToolsEngine.NO_TEXT_MESSAGE) })
+        assertTrue(FeatureEvents.ocrFoundText("Invoice 42"))
+        assertTrue(!FeatureEvents.ocrFoundText(com.kreativekoala.pdfgenius.tools.PdfToolsEngine.NO_TEXT_MESSAGE))
     }
 
     @Test fun purchaseResponseCodesMapToFixedBuckets() {

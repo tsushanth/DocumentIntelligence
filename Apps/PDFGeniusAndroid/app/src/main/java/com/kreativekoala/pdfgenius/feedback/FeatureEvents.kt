@@ -112,8 +112,11 @@ object FeatureEvents {
 
     /** After OCR ran: counts a run that found no text (a run with text is counted as tool_finished_ocr on the result screen). */
     fun recordOcrResult(text: String) {
-        if (text.isBlank()) record(OCR_NO_TEXT)
+        if (!ocrFoundText(text)) record(OCR_NO_TEXT)
     }
+
+    /** True when OCR produced real text (not blank and not the engine's "no text" message). */
+    fun ocrFoundText(text: String): Boolean = text.isNotBlank() && text != com.kreativekoala.pdfgenius.tools.PdfToolsEngine.NO_TEXT_MESSAGE
 
     /** Counts [step] for a caught failure, but not for a coroutine cancelled because the screen closed. */
     fun recordFailure(step: String, e: Throwable) {
