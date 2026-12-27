@@ -29,8 +29,8 @@ class PDFGeniusApplication : Application() {
         com.kreativekoala.pdfgenius.feedback.FeatureEvents.init(this)
         RatingKit.init(this, appId = "pdfgenius_android", config = RATING_CONFIG)
         com.kreativekoala.whatsnew.WhatsNew.init(this)
-        // "Enjoying PDFGenius?" (RatingKit-Android :enjoy): EmailSink, nothing is sent unless the person emails it. See EnjoyPrompt.
-        com.kreativekoala.enjoy.Enjoy.init(this, com.kreativekoala.enjoy.Enjoy.Config(appName = EnjoyPrompt.APP_NAME, sink = com.kreativekoala.enjoy.EmailSink(EnjoyPrompt.SUPPORT_EMAIL), replyEmail = "support@kreativekoala.llc"))
+        // "Enjoying PDFGenius?" (RatingKit-Android :enjoy): answers and No reasons (never typed text) to /api/feedback, the email step as before (feedback/ReasonsSink.kt).
+        com.kreativekoala.enjoy.Enjoy.init(this, com.kreativekoala.enjoy.Enjoy.Config(appName = EnjoyPrompt.APP_NAME, sink = com.kreativekoala.pdfgenius.feedback.ReasonsSink(EnjoyPrompt.SUPPORT_EMAIL), replyEmail = "support@kreativekoala.llc"))
 
         // Temporary copies made by the tools are only needed while a tool is open.
         Thread { PdfFileImporter.clearScratch(this) }.start()
