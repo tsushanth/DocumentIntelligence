@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-27 Android 1.0.13 (15): production completed 100% (Enjoying? No reasons to the server)
+- Source: origin/main `661be83` (squash of PR #44; worktree detached at main, tree identical), built after RatingKit be20d12 (Yes wait 3 days), build-slot (kit isolation), `:app:testDebugUnitTest :app:bundleRelease --no-build-cache`, no minify: 36 tests, 0 failures. AAB sha256 `850a8f3fd40a8a3aec6ba661adb76659d1b396c591b1514d303f5652849bcec4`, jar verified, upload cert ED:D1:...:52:F7.
+- Play edit `14791206968049781882`, notes "Small fixes and improvements.". Read back: production = 15 only, completed. Previous: 1.0.12 (14, enjoy1227). Rollback: ship 16 from a revert of #44.
+- Contents (row 24 feedback coverage, owner approved 2026-12-27): `feedback/ReasonsSink` sends every Enjoying answer also to kreativekoala.llc/api/feedback with text removed (answer, placement, prompt id, fixed reason ids, last action, error code, device tags); the email step is unchanged. No UI change, no new text. No server change (endpoint already allows the package and ids).
+- Privacy: kreative-koala-legal #367, live. Phone check: not done for this build (Pixel 9 in the owner's hands, S22 unreachable); one spot check for the batch is reported in the session.
+
 ## 2026-12-26 Android 1.0.11 (13): production completed 100% (failure counters)
 - Source: origin/main `150ad57` (squash of PR #40 failure counters + PR #41 OCR no-text fix; tree identical to the built tree), built with build-slot (kit isolation), `:app:testDebugUnitTest :app:bundleRelease`, no minify. AAB sha256 `88669c537aba66dda349d72c179e76d19ad42f87a2a27b20ba859436364cf4c0`, jar verified (upload key).
 - Play edit `12033642986261250023`, notes "Reliability improvements.". Read back: production = 13 only, completed. Previous: 1.0.10 (12). Rollback: ship 14 from a revert.
