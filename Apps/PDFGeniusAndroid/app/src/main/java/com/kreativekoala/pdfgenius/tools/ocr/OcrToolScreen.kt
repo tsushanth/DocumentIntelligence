@@ -39,7 +39,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 fun OcrToolScreen(onDone: () -> Unit, onExtracted: () -> Unit = {}, viewModel: OcrToolViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
     // Text came out of a PDF: the tool's completed action (for "Enjoying PDFGenius?", offered by the caller on this result).
-    val hasText = state.extractedText.isNotEmpty()
+    // A "no text found" result is not a success: no tool_finished_ocr, no review card or Enjoying? ask (counted as ocr_no_text).
+    val hasText = com.kreativekoala.pdfgenius.feedback.FeatureEvents.ocrFoundText(state.extractedText)
     androidx.compose.runtime.LaunchedEffect(hasText) { if (hasText) onExtracted() }
     val context = LocalContext.current
 

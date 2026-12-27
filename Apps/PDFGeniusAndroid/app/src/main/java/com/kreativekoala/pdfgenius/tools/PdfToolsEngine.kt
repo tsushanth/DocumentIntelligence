@@ -35,6 +35,11 @@ import javax.inject.Singleton
  */
 @Singleton
 class PdfToolsEngine @Inject constructor() {
+    companion object {
+        /** What extractText returns when OCR found no text (shown as is on the result screen). */
+        const val NO_TEXT_MESSAGE = "No text could be extracted from this PDF."
+    }
+
 
     private val renderScale = 2.0f
     private val drawPaint = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -189,6 +194,6 @@ class PdfToolsEngine @Inject constructor() {
         } finally {
             recognizer.close()
         }
-        if (sb.isBlank()) "No text could be extracted from this PDF." else sb.toString()
+        if (sb.isBlank()) NO_TEXT_MESSAGE else sb.toString()
     }
 }
