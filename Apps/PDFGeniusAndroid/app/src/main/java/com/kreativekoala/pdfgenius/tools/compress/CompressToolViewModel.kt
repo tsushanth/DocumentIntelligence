@@ -69,6 +69,7 @@ class CompressToolViewModel @Inject constructor(
                 val result = engine.compress(file, _state.value.quality, outFile)
                 _state.update { it.copy(isCompressing = false, result = result, outFile = outFile) }
             } catch (e: Exception) {
+                com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_COMPRESS, e)
                 _state.update { it.copy(isCompressing = false, error = e.message ?: "Failed to compress PDF.") }
             }
         }
@@ -94,6 +95,7 @@ class CompressToolViewModel @Inject constructor(
                 repository.save(doc)
                 _state.update { it.copy(success = true, savedDocumentId = doc.id) }
             } catch (e: Exception) {
+                com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_COMPRESS, e)
                 _state.update { it.copy(error = e.message ?: "Failed to save compressed PDF.") }
             }
         }

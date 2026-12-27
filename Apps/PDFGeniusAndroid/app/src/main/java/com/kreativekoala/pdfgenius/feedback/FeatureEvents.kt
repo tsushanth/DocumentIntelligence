@@ -62,8 +62,67 @@ object FeatureEvents {
     /** The Pro sheet opened (OCR free allowance used up, or from Settings). */
     const val PAYWALL_SHOWN = "paywall_shown"
 
+    // Failure counters (owner 2026-12-26 "add the failure counts"): a broken feature must look different from an unused one.
+    /** A picked file could not be copied in (no stream or a read error), in the library or in a tool. */
+    const val PDF_IMPORT_FAIL = "pdf_import_fail"
+    /** A picked file is not a readable PDF (wrong type, damaged or password-protected). */
+    const val PDF_IMPORT_FAIL_UNREADABLE = "pdf_import_fail_unreadable"
+    /** Merge showed an error instead of saving. */
+    const val TOOL_FAILED_MERGE = "tool_failed_merge"
+    /** Split showed an error instead of saving. */
+    const val TOOL_FAILED_SPLIT = "tool_failed_split"
+    /** Compress (or saving its result) showed an error. */
+    const val TOOL_FAILED_COMPRESS = "tool_failed_compress"
+    /** Convert (or saving its images) showed an error. */
+    const val TOOL_FAILED_CONVERT = "tool_failed_convert"
+    /** OCR showed an error. */
+    const val TOOL_FAILED_OCR = "tool_failed_ocr"
+    /** OCR ran but found no text. */
+    const val OCR_NO_TEXT = "ocr_no_text"
+    /** The viewer could not open the PDF's pages. */
+    const val PDF_VIEW_FAIL = "pdf_view_fail"
+    /** The viewer was opened for a document that is no longer in the library. */
+    const val PDF_VIEW_FAIL_MISSING = "pdf_view_fail_missing"
+    /** A purchase completed (Play returned OK with a purchased item). */
+    const val PURCHASE_OK = "purchase_ok"
+    /** Play returned OK but the purchase is still pending. */
+    const val PURCHASE_PENDING = "purchase_pending"
+    /** The person backed out of Play's purchase sheet. */
+    const val PURCHASE_CANCELLED = "purchase_cancelled"
+    /** Play said the item is already owned (purchases are reloaded). */
+    const val PURCHASE_OWNED = "purchase_owned"
+    /** Billing was unreachable (network, service down or disconnected, billing unavailable). */
+    const val PURCHASE_FAIL_NETWORK = "purchase_fail_network"
+    /** Any other billing error (developer error, item unavailable, error, feature not supported). */
+    const val PURCHASE_FAIL_OTHER = "purchase_fail_other"
+
     /** The fixed step names this app sends. Nothing else is accepted. */
-    val STEPS: Set<String> = setOf(TOOL_OPENED_MERGE, TOOL_OPENED_SPLIT, TOOL_OPENED_COMPRESS, TOOL_OPENED_CONVERT, TOOL_OPENED_OCR, TOOL_OPENED_PASSWORD, TOOL_FINISHED_MERGE, TOOL_FINISHED_SPLIT, TOOL_FINISHED_COMPRESS, TOOL_FINISHED_CONVERT, TOOL_FINISHED_OCR, PDF_IMPORTED, PDF_VIEWED, PDF_SHARED, PAYWALL_SHOWN)
+    val STEPS: Set<String> = setOf(TOOL_OPENED_MERGE, TOOL_OPENED_SPLIT, TOOL_OPENED_COMPRESS, TOOL_OPENED_CONVERT, TOOL_OPENED_OCR, TOOL_OPENED_PASSWORD, TOOL_FINISHED_MERGE, TOOL_FINISHED_SPLIT, TOOL_FINISHED_COMPRESS, TOOL_FINISHED_CONVERT, TOOL_FINISHED_OCR, PDF_IMPORTED, PDF_VIEWED, PDF_SHARED, PAYWALL_SHOWN,
+        PDF_IMPORT_FAIL, PDF_IMPORT_FAIL_UNREADABLE, TOOL_FAILED_MERGE, TOOL_FAILED_SPLIT, TOOL_FAILED_COMPRESS, TOOL_FAILED_CONVERT, TOOL_FAILED_OCR, OCR_NO_TEXT,
+        PDF_VIEW_FAIL, PDF_VIEW_FAIL_MISSING, PURCHASE_OK, PURCHASE_PENDING, PURCHASE_CANCELLED, PURCHASE_OWNED, PURCHASE_FAIL_NETWORK, PURCHASE_FAIL_OTHER)
+
+    /** The step for a Play Billing response code (BillingClient.BillingResponseCode values). [purchased]: an item came back PURCHASED. */
+    fun purchaseStep(responseCode: Int, purchased: Boolean = false): String = when (responseCode) {
+        0 -> if (purchased) PURCHASE_OK else PURCHASE_PENDING // OK
+        1 -> PURCHASE_CANCELLED // USER_CANCELED
+        7 -> PURCHASE_OWNED // ITEM_ALREADY_OWNED
+        -1, 2, 3, 12 -> PURCHASE_FAIL_NETWORK // SERVICE_DISCONNECTED, SERVICE_UNAVAILABLE, BILLING_UNAVAILABLE, NETWORK_ERROR
+        else -> PURCHASE_FAIL_OTHER
+    }
+
+    /** After OCR ran: counts a run that found no text (a run with text is counted as tool_finished_ocr on the result screen). */
+    fun recordOcrResult(text: String) {
+        if (text.isBlank()) record(OCR_NO_TEXT)
+    }
+
+    /** Counts [step] for a caught failure, but not for a coroutine cancelled because the screen closed. */
+    fun recordFailure(step: String, e: Throwable) {
+        if (e is java.util.concurrent.CancellationException) return
+        record(step)
+    }
+
+    /** Tests only: sees every step passed to [record], even with no tracker (debug/JVM), so a test can check a failure path fires. */
+    @Volatile internal var testSink: ((String) -> Unit)? = null
 
     /** The counter trigger for [step], or null when the step is not in [STEPS]. */
     fun trigger(step: String): String? = if (step in STEPS) PREFIX + step else null
@@ -123,6 +182,7 @@ object FeatureEvents {
 
     /** A feature was used ([step] is one of [STEPS]; anything else is dropped). Safe from any thread; never throws. */
     fun record(step: String) {
+        testSink?.let { try { it(step) } catch (_: Throwable) {} }
         val t = tracker ?: return
         try { io.execute { try { t.step(step) } catch (_: Throwable) {} } } catch (_: Throwable) {}
     }
