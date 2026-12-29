@@ -118,6 +118,8 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
                     delay(EnjoyPrompt.SHOW_DELAY_MS)
                     activity?.let { EnjoyPrompt.maybeShow(it, EnjoyPrompt.PLACEMENT_DOCUMENTS) }
                 }
+                // Leaving home cancels this visit's pending WhatsNew card / Play prompt, so neither lands on the next screen.
+                androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.kreativekoala.update.InAppUpdate.onHomeLeft() } }
                 DocumentListScreen(
                     onOpen = { id -> navController.navigate("viewer/$id") },
                     incomingPdf = incomingPdf,
