@@ -42,12 +42,19 @@ import android.graphics.BitmapFactory
 @Composable
 fun ConvertToolScreen(onDone: () -> Unit, onConverted: () -> Unit = {}, viewModel: ConvertToolViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
     ) { uri -> uri?.let(viewModel::pickFile) }
 
-    LaunchedEffect(state.success) { if (state.success) { onConverted(); onDone() } }
+    LaunchedEffect(state.success) {
+        if (state.success) {
+            // The screen closes on success: say where the images went so the tap isn't a mystery.
+            com.kreativekoala.pdfgenius.ui.Notice.show(context, savedMessage(state.savedCount, android.os.Build.VERSION.SDK_INT))
+            onConverted(); onDone()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -64,8 +71,8 @@ fun ConvertToolScreen(onDone: () -> Unit, onConverted: () -> Unit = {}, viewMode
                 state.sourceFile == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                         Text("Choose a PDF to convert")
-                        Button(onClick = { picker.launch("application/pdf") }, modifier = Modifier.padding(top = 12.dp)) {
-                            Text("Choose PDF")
+                        com.kreativekoala.pdfgenius.ui.ChoosePdfButton(loading = state.isLoadingFile) {
+                            com.kreativekoala.pdfgenius.ui.Notice.launch(context, picker, "application/pdf")
                         }
                     }
                 }
@@ -106,10 +113,11 @@ fun ConvertToolScreen(onDone: () -> Unit, onConverted: () -> Unit = {}, viewMode
                     }
                     Button(
                         onClick = { viewModel.saveSelected() },
-                        enabled = state.selectedIndices.isNotEmpty(),
+                        enabled = state.selectedIndices.isNotEmpty() && !state.isSaving,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     ) {
-                        Text("Save ${state.selectedIndices.size} image(s)")
+                        if (state.isSaving) CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp))
+                        Text(if (state.selectedIndices.isEmpty()) "Tap pages to choose images to save" else "Save ${state.selectedIndices.size} image(s)")
                     }
                 }
             }

@@ -41,6 +41,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 @Composable
 fun MergeToolScreen(onDone: () -> Unit, onSaved: (String) -> Unit, viewModel: MergeToolViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetMultipleContents(),
@@ -74,13 +75,16 @@ fun MergeToolScreen(onDone: () -> Unit, onSaved: (String) -> Unit, viewModel: Me
             }
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { picker.launch("application/pdf") }) {
+            FloatingActionButton(onClick = { com.kreativekoala.pdfgenius.ui.Notice.launch(context, picker, "application/pdf") }) {
                 Icon(Icons.Default.Add, contentDescription = "Add PDFs")
             }
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            if (state.selectedFiles.isEmpty()) {
+            if (state.isLoadingFile) {
+                androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+            if (state.selectedFiles.isEmpty() && !state.isLoadingFile) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("Tap + to add 2 or more PDFs to combine")
                 }

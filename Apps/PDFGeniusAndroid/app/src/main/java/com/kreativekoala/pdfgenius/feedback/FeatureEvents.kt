@@ -96,6 +96,9 @@ object FeatureEvents {
     /** Any other billing error (developer error, item unavailable, error, feature not supported). */
     const val PURCHASE_FAIL_OTHER = "purchase_fail_other"
 
+    /** A tap hit a failure that now shows a message instead of doing nothing (no app for a link, picker missing, page render failed, nothing saved). */
+    const val TAP_FAILED = "tap_failed"
+
     /** In-app update events (RatingKit-Android :update), names only: Play's update dialog or the update card shown/answered,
      *  an update installed, the Play Store page opened instead, the What's new card shown/dismissed. */
     val UPDATE_STEPS: Set<String> = setOf(
@@ -106,7 +109,7 @@ object FeatureEvents {
     /** The fixed step names this app sends. Nothing else is accepted. */
     val STEPS: Set<String> = setOf(TOOL_OPENED_MERGE, TOOL_OPENED_SPLIT, TOOL_OPENED_COMPRESS, TOOL_OPENED_CONVERT, TOOL_OPENED_OCR, TOOL_OPENED_PASSWORD, TOOL_FINISHED_MERGE, TOOL_FINISHED_SPLIT, TOOL_FINISHED_COMPRESS, TOOL_FINISHED_CONVERT, TOOL_FINISHED_OCR, PDF_IMPORTED, PDF_VIEWED, PDF_SHARED, PAYWALL_SHOWN,
         PDF_IMPORT_FAIL, PDF_IMPORT_FAIL_UNREADABLE, TOOL_FAILED_MERGE, TOOL_FAILED_SPLIT, TOOL_FAILED_COMPRESS, TOOL_FAILED_CONVERT, TOOL_FAILED_OCR, OCR_NO_TEXT,
-        PDF_VIEW_FAIL, PDF_VIEW_FAIL_MISSING, PURCHASE_OK, PURCHASE_PENDING, PURCHASE_CANCELLED, PURCHASE_OWNED, PURCHASE_FAIL_NETWORK, PURCHASE_FAIL_OTHER) + UPDATE_STEPS
+        PDF_VIEW_FAIL, PDF_VIEW_FAIL_MISSING, PURCHASE_OK, PURCHASE_PENDING, PURCHASE_CANCELLED, PURCHASE_OWNED, PURCHASE_FAIL_NETWORK, PURCHASE_FAIL_OTHER, TAP_FAILED) + UPDATE_STEPS
 
     /** The step for a Play Billing response code (BillingClient.BillingResponseCode values). [purchased]: an item came back PURCHASED. */
     fun purchaseStep(responseCode: Int, purchased: Boolean = false): String = when (responseCode) {

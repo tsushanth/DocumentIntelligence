@@ -60,6 +60,8 @@ fun OcrToolScreen(onDone: () -> Unit, onExtracted: () -> Unit = {}, viewModel: O
                         IconButton(onClick = {
                             val clipboard = context.getSystemService(ClipboardManager::class.java)
                             clipboard.setPrimaryClip(ClipData.newPlainText("Extracted text", state.extractedText))
+                            // Android 13+ shows its own "Copied" confirmation; older versions show nothing, so say it here.
+                            if (android.os.Build.VERSION.SDK_INT < 33) com.kreativekoala.pdfgenius.ui.Notice.show(context, com.kreativekoala.pdfgenius.ui.Notice.COPIED)
                         }) {
                             Icon(Icons.Default.ContentCopy, contentDescription = "Copy")
                         }
@@ -73,8 +75,8 @@ fun OcrToolScreen(onDone: () -> Unit, onExtracted: () -> Unit = {}, viewModel: O
                 state.sourceFile == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                         Text("Choose a PDF to extract text from")
-                        Button(onClick = { picker.launch("application/pdf") }, modifier = Modifier.padding(top = 12.dp)) {
-                            Text("Choose PDF")
+                        com.kreativekoala.pdfgenius.ui.ChoosePdfButton(loading = state.isLoadingFile) {
+                            com.kreativekoala.pdfgenius.ui.Notice.launch(context, picker, "application/pdf")
                         }
                     }
                 }

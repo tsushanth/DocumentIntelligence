@@ -84,20 +84,23 @@ class BillingManager @Inject constructor(
     }
 
     /** Connects if needed, then reloads plans and the user's active purchases. */
-    fun refresh() {
+    fun refresh(onDone: ((connected: Boolean) -> Unit)? = null) {
         _message.value = null
+        // Back to "loading" so a "Try Again" tap visibly does something.
+        if (_plans.value.isEmpty()) _loaded.value = false
         if (client.isReady) {
-            scope.launch { loadAll() }
+            scope.launch { loadAll(); onDone?.invoke(true) }
             return
         }
         try {
             client.startConnection(object : BillingClientStateListener {
                 override fun onBillingSetupFinished(result: BillingResult) {
                     if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                        scope.launch { loadAll() }
+                        scope.launch { loadAll(); onDone?.invoke(true) }
                     } else {
                         Log.w(TAG, "billing setup failed: ${result.responseCode} ${result.debugMessage}")
                         _loaded.value = true
+                        scope.launch { onDone?.invoke(false) }
                     }
                 }
 
@@ -108,6 +111,7 @@ class BillingManager @Inject constructor(
         } catch (e: Exception) {
             Log.w(TAG, "startConnection failed", e)
             _loaded.value = true
+            onDone?.invoke(false)
         }
     }
 
@@ -203,10 +207,27 @@ class BillingManager @Inject constructor(
         // Id-free outcome counter (response-code bucket only, no order or product ids).
         com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.purchaseStep(result.responseCode, purchases.orEmpty().any { it.purchaseState == Purchase.PurchaseState.PURCHASED }))
         when (result.responseCode) {
-            BillingClient.BillingResponseCode.OK -> scope.launch { handlePurchases(purchases.orEmpty(), replaceAll = false) }
+            BillingClient.BillingResponseCode.OK -> {
+                if (purchases.orEmpty().none { it.purchaseState == Purchase.PurchaseState.PURCHASED }) {
+                    // A pending payment (cash, bank) would otherwise leave the sheet looking unchanged.
+                    _message.value = pendingPurchaseMessage()
+                }
+                scope.launch { handlePurchases(purchases.orEmpty(), replaceAll = false) }
+            }
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> scope.launch { loadPurchases() }
             BillingClient.BillingResponseCode.USER_CANCELED -> Unit
             else -> _message.value = "The purchase didn't go through. Please try again."
         }
     }
+}
+
+/** Shown when Play accepted the order but the payment is still pending. */
+internal fun pendingPurchaseMessage(): String =
+    "Your payment is pending. Pro turns on as soon as Google Play confirms it."
+
+/** The Settings "Restore purchases" result, so the tap always ends with a message. */
+internal fun restoreResultMessage(connected: Boolean, isPro: Boolean): String = when {
+    !connected -> "Couldn't reach Google Play. Check your connection and that you're signed in to Play, then try again."
+    isPro -> "Pro is active on this Google account."
+    else -> "No active Pro subscription found for the Google account signed in to Play."
 }

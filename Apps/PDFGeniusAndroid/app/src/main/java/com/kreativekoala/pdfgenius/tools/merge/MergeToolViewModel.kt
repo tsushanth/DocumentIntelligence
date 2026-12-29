@@ -25,6 +25,8 @@ data class MergeUiState(
     val success: Boolean = false,
     val savedDocumentId: String? = null,
     val error: String? = null,
+    /** Picked PDFs are being copied in. */
+    val isLoadingFile: Boolean = false,
 )
 
 @HiltViewModel
@@ -39,7 +41,8 @@ class MergeToolViewModel @Inject constructor(
 
     fun addFiles(uris: List<Uri>) {
         viewModelScope.launch {
-            val copied = uris.mapNotNull { PdfFileImporter.copyUriToWorkingFile(context, it) }
+            _state.update { it.copy(isLoadingFile = true) }
+            val copied = try { uris.mapNotNull { PdfFileImporter.copyUriToWorkingFile(context, it) } } finally { _state.update { it.copy(isLoadingFile = false) } }
             val failed = uris.size - copied.size
             _state.update {
                 it.copy(

@@ -30,6 +30,10 @@ data class CompressUiState(
     val success: Boolean = false,
     val savedDocumentId: String? = null,
     val error: String? = null,
+    /** A picked PDF is being copied in. */
+    val isLoadingFile: Boolean = false,
+    /** The compressed copy is being saved to the library (a second tap is ignored while this shows). */
+    val isSaving: Boolean = false,
 )
 
 @HiltViewModel
@@ -44,7 +48,9 @@ class CompressToolViewModel @Inject constructor(
 
     fun pickFile(uri: Uri) {
         viewModelScope.launch {
-            val file = PdfFileImporter.copyUriToWorkingFile(context, uri) ?: run {
+            _state.update { it.copy(isLoadingFile = true, error = null) }
+            val file = try { PdfFileImporter.copyUriToWorkingFile(context, uri) } finally { _state.update { it.copy(isLoadingFile = false) } }
+            if (file == null) {
                 _state.update { it.copy(error = "Couldn't open that file. Choose a PDF that isn't password-protected.") }
                 return@launch
             }
@@ -76,8 +82,13 @@ class CompressToolViewModel @Inject constructor(
     }
 
     fun saveResult() {
-        val outFile = _state.value.outFile ?: return
+        if (_state.value.isSaving) return
+        val outFile = _state.value.outFile ?: run {
+            _state.update { it.copy(error = "The compressed copy is gone. Tap Try Again to compress it again.", result = null) }
+            return
+        }
         val source = _state.value.sourceFile
+        _state.update { it.copy(isSaving = true, error = null) }
         viewModelScope.launch {
             try {
                 val pdfDir = File(context.filesDir, "pdfs").apply { mkdirs() }
@@ -93,10 +104,10 @@ class CompressToolViewModel @Inject constructor(
                         sourceTool = SourceTool.COMPRESSED,
                     )
                 repository.save(doc)
-                _state.update { it.copy(success = true, savedDocumentId = doc.id) }
+                _state.update { it.copy(isSaving = false, success = true, savedDocumentId = doc.id) }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_COMPRESS, e)
-                _state.update { it.copy(error = e.message ?: "Failed to save compressed PDF.") }
+                _state.update { it.copy(isSaving = false, error = e.message ?: "Failed to save compressed PDF.") }
             }
         }
     }

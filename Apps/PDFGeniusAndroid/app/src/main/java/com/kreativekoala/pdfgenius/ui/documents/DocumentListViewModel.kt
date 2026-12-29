@@ -40,10 +40,19 @@ class DocumentListViewModel @Inject constructor(
 
     fun clearError() { _error.value = null }
 
+    /** True while a picked PDF is being copied in, so the screen shows progress instead of nothing. */
+    private val _importing = MutableStateFlow(false)
+    val importing: StateFlow<Boolean> = _importing
+
     /** Copies the picked PDF into the library; calls [onImported] with the new row. */
     fun importPdf(uri: Uri, onImported: (PdfDocument) -> Unit = {}) {
         viewModelScope.launch {
-            val file = PdfFileImporter.copyUriToWorkingFile(context, uri, subDir = "pdfs")
+            _importing.value = true
+            val file = try {
+                PdfFileImporter.copyUriToWorkingFile(context, uri, subDir = "pdfs")
+            } finally {
+                _importing.value = false
+            }
             if (file == null) {
                 _error.value = "Couldn't open that file. Choose a PDF that isn't password-protected."
                 return@launch

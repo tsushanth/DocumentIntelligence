@@ -54,7 +54,7 @@ class FeatureEventsTest {
     @Test fun stepListIsComplete() {
         assertEquals(setOf("tool_opened_merge", "tool_opened_split", "tool_opened_compress", "tool_opened_convert", "tool_opened_ocr", "tool_opened_password", "tool_finished_merge", "tool_finished_split", "tool_finished_compress", "tool_finished_convert", "tool_finished_ocr", "pdf_imported", "pdf_viewed", "pdf_shared", "paywall_shown",
             "pdf_import_fail", "pdf_import_fail_unreadable", "tool_failed_merge", "tool_failed_split", "tool_failed_compress", "tool_failed_convert", "tool_failed_ocr", "ocr_no_text",
-            "pdf_view_fail", "pdf_view_fail_missing", "purchase_ok", "purchase_pending", "purchase_cancelled", "purchase_owned", "purchase_fail_network", "purchase_fail_other",
+            "pdf_view_fail", "pdf_view_fail_missing", "purchase_ok", "purchase_pending", "purchase_cancelled", "purchase_owned", "purchase_fail_network", "purchase_fail_other", "tap_failed",
             "update_prompt_shown", "update_accepted", "update_dismissed", "update_installed", "fallback_store_opened",
             "whats_new_shown", "whats_new_dismissed"), FeatureEvents.STEPS)
     }

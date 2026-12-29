@@ -37,6 +37,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 @Composable
 fun SplitToolScreen(onDone: () -> Unit, onSaved: (String) -> Unit, viewModel: SplitToolViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
@@ -59,8 +60,8 @@ fun SplitToolScreen(onDone: () -> Unit, onSaved: (String) -> Unit, viewModel: Sp
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                         Text("Choose a PDF to split")
-                        Button(onClick = { picker.launch("application/pdf") }, modifier = Modifier.padding(top = 12.dp)) {
-                            Text("Choose PDF")
+                        com.kreativekoala.pdfgenius.ui.ChoosePdfButton(loading = state.isLoadingFile) {
+                            com.kreativekoala.pdfgenius.ui.Notice.launch(context, picker, "application/pdf")
                         }
                     }
                 }

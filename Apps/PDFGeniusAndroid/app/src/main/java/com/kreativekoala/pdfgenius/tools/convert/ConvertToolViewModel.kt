@@ -30,6 +30,10 @@ data class ConvertUiState(
     val savedCount: Int = 0,
     val success: Boolean = false,
     val error: String? = null,
+    /** A picked PDF is being copied in. */
+    val isLoadingFile: Boolean = false,
+    /** Selected images are being written to the gallery. */
+    val isSaving: Boolean = false,
 )
 
 @HiltViewModel
@@ -43,7 +47,9 @@ class ConvertToolViewModel @Inject constructor(
 
     fun pickFile(uri: Uri) {
         viewModelScope.launch {
-            val file = PdfFileImporter.copyUriToWorkingFile(context, uri) ?: run {
+            _state.update { it.copy(isLoadingFile = true, error = null) }
+            val file = try { PdfFileImporter.copyUriToWorkingFile(context, uri) } finally { _state.update { it.copy(isLoadingFile = false) } }
+            if (file == null) {
                 _state.update { it.copy(error = "Couldn't open that file. Choose a PDF that isn't password-protected.") }
                 return@launch
             }
@@ -58,8 +64,12 @@ class ConvertToolViewModel @Inject constructor(
             try {
                 val outDir = File(context.cacheDir, "converted_images")
                 val images = engine.convertToImages(file, outDir)
+                if (images.isEmpty()) com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_CONVERT)
                 _state.update {
-                    it.copy(isConverting = false, convertedImages = images, selectedIndices = images.indices.toSet())
+                    it.copy(
+                        isConverting = false, convertedImages = images, selectedIndices = images.indices.toSet(),
+                        error = convertResultError(images.size),
+                    )
                 }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_CONVERT, e)
@@ -87,14 +97,16 @@ class ConvertToolViewModel @Inject constructor(
      */
     fun saveSelected() {
         val images = _state.value.selectedIndices.sorted().mapNotNull { _state.value.convertedImages.getOrNull(it) }
-        if (images.isEmpty()) return
+        if (images.isEmpty() || _state.value.isSaving) return
+        _state.update { it.copy(isSaving = true, error = null) }
         viewModelScope.launch {
             try {
                 val saved = withContext(Dispatchers.IO) { saveToGallery(images) }
-                _state.update { it.copy(savedCount = saved, success = saved > 0) }
+                if (saved == 0) com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_CONVERT)
+                _state.update { it.copy(isSaving = false, savedCount = saved, success = saved > 0, error = saveResultError(saved)) }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_CONVERT, e)
-                _state.update { it.copy(error = e.message ?: "Failed to save images.") }
+                _state.update { it.copy(isSaving = false, error = e.message ?: "Failed to save images.") }
             }
         }
     }
@@ -125,4 +137,18 @@ class ConvertToolViewModel @Inject constructor(
     }
 
     fun clearError() = _state.update { it.copy(error = null) }
+}
+
+/** The message for a convert that produced [pageCount] images: an empty result must not look like nothing happened. */
+internal fun convertResultError(pageCount: Int): String? =
+    if (pageCount == 0) com.kreativekoala.pdfgenius.ui.Notice.NO_PAGES_CONVERTED else null
+
+/** The message after saving to the gallery wrote [saved] images: zero is a failure, not a silent stay on the screen. */
+internal fun saveResultError(saved: Int): String? =
+    if (saved == 0) com.kreativekoala.pdfgenius.ui.Notice.NOTHING_SAVED else null
+
+/** Confirmation after [saved] images were written; Android 9 and older keep them in the app's own Pictures folder. */
+internal fun savedMessage(saved: Int, sdk: Int): String {
+    val what = if (saved == 1) "1 image" else "$saved images"
+    return if (sdk >= 29) "Saved $what to Pictures/PDFGenius" else "Saved $what to PDFGenius's Pictures folder"
 }
