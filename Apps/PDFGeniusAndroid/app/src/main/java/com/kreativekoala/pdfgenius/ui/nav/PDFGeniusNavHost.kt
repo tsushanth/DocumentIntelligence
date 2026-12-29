@@ -41,7 +41,7 @@ import com.kreativekoala.pdfgenius.ui.viewer.PdfViewerScreen
 import com.kreativekoala.pdfgenius.ui.tools.PDFToolsScreen
 import com.kreativekoala.pdfgenius.ui.tools.ToolRoute
 import com.kreativekoala.ratingkit.RatingKit
-import com.kreativekoala.whatsnew.WhatsNew
+import com.kreativekoala.update.InAppUpdate
 import kotlinx.coroutines.delay
 
 /** Mirrors iOS PDFContentView's 3-tab TabView (Documents / Tools / Settings). */
@@ -112,7 +112,8 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
                     delay(1500)
                     // Google's review card first, if a tool success is waiting (e.g. a convert); WhatsNew and Enjoy stay away after an ask.
                     activity?.let { RatingKit.askIfPending(it) }
-                    activity?.let { WhatsNew.maybeShow(it) }
+                    // Play's update dialog after a finished tool, otherwise WhatsNew's card (RatingKit-Android :update shows it).
+                    (activity as? androidx.activity.ComponentActivity)?.let { InAppUpdate.onHomeResumed(it) }
                     // "Enjoying PDFGenius?" on the document list, after the WhatsNew moment (never both in one session).
                     delay(EnjoyPrompt.SHOW_DELAY_MS)
                     activity?.let { EnjoyPrompt.maybeShow(it, EnjoyPrompt.PLACEMENT_DOCUMENTS) }
