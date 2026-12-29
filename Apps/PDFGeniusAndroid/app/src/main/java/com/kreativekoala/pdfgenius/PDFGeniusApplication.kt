@@ -28,7 +28,15 @@ class PDFGeniusApplication : Application() {
         // Feature use (each tool opened/finished, import, view, share, paywall) as id-free daily counters (FeatureEvents.kt, dashboard row 31).
         com.kreativekoala.pdfgenius.feedback.FeatureEvents.init(this)
         RatingKit.init(this, appId = "pdfgenius_android", config = RATING_CONFIG)
-        com.kreativekoala.whatsnew.WhatsNew.init(this)
+        // WhatsNew's card plus Play's in-app update prompt at a calm moment (RatingKit-Android :update; flag
+        // kreativekoala.llc/app-flags/<applicationId>.json, missing = off). InAppUpdate starts WhatsNew itself.
+        // Events as id-free daily feature counters (FeatureEvents.UPDATE_STEPS; names only).
+        com.kreativekoala.update.InAppUpdate.init(
+            this,
+            com.kreativekoala.update.InAppUpdate.Config(
+                analytics = { name, _ -> com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(name) },
+            ),
+        )
         // "Enjoying PDFGenius?" (RatingKit-Android :enjoy): answers and No reasons (never typed text) to /api/feedback, the email step as before (feedback/ReasonsSink.kt).
         com.kreativekoala.enjoy.Enjoy.init(this, com.kreativekoala.enjoy.Enjoy.Config(appName = EnjoyPrompt.APP_NAME, sink = com.kreativekoala.pdfgenius.feedback.ReasonsSink(EnjoyPrompt.SUPPORT_EMAIL), replyEmail = "support@kreativekoala.llc"))
 

@@ -39,6 +39,8 @@ object EnjoyPrompt {
         com.kreativekoala.pdfgenius.feedback.Activation.coreDone()
         com.kreativekoala.ratingkit.RatingKit.recordSuccess(context)
         Enjoy.recordSuccess(context, "tool_finished")
+        // A finished tool is the calm moment for Play's update dialog (shown, if at all, back on the document list).
+        com.kreativekoala.update.InAppUpdate.noteCalmMoment()
         if (offerInViewer) viewerOffer = true
     }
 
