@@ -45,8 +45,10 @@ fun PDFSettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     var showPaywall by remember { mutableStateOf(false) }
 
     fun open(url: String) {
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        val fail = if (url.startsWith("mailto:")) com.kreativekoala.pdfgenius.ui.Notice.NO_EMAIL_APP else com.kreativekoala.pdfgenius.ui.Notice.NO_APP
+        com.kreativekoala.pdfgenius.ui.Notice.startActivity(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)), fail)
     }
+    var restoring by remember { mutableStateOf(false) }
 
     Scaffold(topBar = { TopAppBar(title = { Text("Settings") }) }) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
@@ -69,24 +71,37 @@ fun PDFSettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
             }
             ListItem(
                 headlineContent = { Text("Restore purchases") },
-                supportingContent = { Text("Check Google Play for an active Pro subscription") },
-                modifier = Modifier.clickable { viewModel.billing.refresh() },
+                supportingContent = { Text(if (restoring) "Checking Google Play..." else "Check Google Play for an active Pro subscription") },
+                modifier = Modifier.clickable(enabled = !restoring) {
+                    restoring = true
+                    viewModel.billing.refresh { connected ->
+                        restoring = false
+                        com.kreativekoala.pdfgenius.ui.Notice.show(context, com.kreativekoala.pdfgenius.billing.restoreResultMessage(connected, viewModel.billing.isPro.value))
+                    }
+                },
             )
             ListItem(
                 headlineContent = { Text("Manage subscription") },
                 supportingContent = { Text("Change or cancel in Google Play") },
                 modifier = Modifier.clickable {
                     // Opens Play first; "Why are you cancelling?" is asked only when the user comes back.
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions?package=${context.packageName}")))
-                    }.onSuccess { com.kreativekoala.pdfgenius.feedback.ExitFeedback.onSubscriptionPageOpened(context) }
+                    val opened = com.kreativekoala.pdfgenius.ui.Notice.startActivity(
+                        context,
+                        Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions?package=${context.packageName}")),
+                        "Couldn't open Google Play. Open the Play Store app, then Payments & subscriptions.",
+                    )
+                    if (opened) com.kreativekoala.pdfgenius.feedback.ExitFeedback.onSubscriptionPageOpened(context)
                 },
             )
             HorizontalDivider()
             ListItem(
                 headlineContent = { Text("Something not working?") },
                 supportingContent = { Text("Tell us in two taps") },
-                modifier = Modifier.clickable { com.kreativekoala.pdfgenius.feedback.ExitFeedback.onSettingsFeedback(context) },
+                modifier = Modifier.clickable {
+                    if (!com.kreativekoala.pdfgenius.feedback.ExitFeedback.onSettingsFeedback(context)) {
+                        com.kreativekoala.pdfgenius.ui.Notice.show(context, com.kreativekoala.pdfgenius.ui.Notice.FEEDBACK_UNAVAILABLE)
+                    }
+                },
             )
             ListItem(
                 headlineContent = { Text("Contact support") },

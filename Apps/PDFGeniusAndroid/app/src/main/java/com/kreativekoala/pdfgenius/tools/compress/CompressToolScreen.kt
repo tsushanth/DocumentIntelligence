@@ -57,8 +57,8 @@ fun CompressToolScreen(onDone: () -> Unit, onSaved: (String) -> Unit, viewModel:
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                         Text("Choose a PDF to compress")
-                        Button(onClick = { picker.launch("application/pdf") }, modifier = Modifier.padding(top = 12.dp)) {
-                            Text("Choose PDF")
+                        com.kreativekoala.pdfgenius.ui.ChoosePdfButton(loading = state.isLoadingFile) {
+                            com.kreativekoala.pdfgenius.ui.Notice.launch(context, picker, "application/pdf")
                         }
                     }
                 }
@@ -76,7 +76,8 @@ fun CompressToolScreen(onDone: () -> Unit, onSaved: (String) -> Unit, viewModel:
                     Text("Compressed: ${Formatter.formatShortFileSize(context, result.compressedSize)}")
                     if (result.isSmaller) {
                         Text("Savings: ${"%.1f".format(result.savingsPercent)}%")
-                        Button(onClick = { viewModel.saveResult() }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                        Button(onClick = { viewModel.saveResult() }, enabled = !state.isSaving, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                            if (state.isSaving) CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp))
                             Text("Save Compressed PDF")
                         }
                     } else {

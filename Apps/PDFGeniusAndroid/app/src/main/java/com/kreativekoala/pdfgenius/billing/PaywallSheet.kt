@@ -78,7 +78,12 @@ fun PaywallSheet(billing: BillingManager, onDismiss: () -> Unit, reachedLimit: B
                     plans.forEach { plan ->
                         val primary = plan.productId == BillingManager.ANNUAL
                         val label = "${plan.label}: ${plan.formattedPrice} / ${plan.period}"
-                        val onClick = { context.findActivity()?.let { billing.purchase(it, plan) }; Unit }
+                        val onClick = {
+                            val activity = context.findActivity()
+                            if (activity != null) billing.purchase(activity, plan)
+                            else com.kreativekoala.pdfgenius.ui.Notice.failure(context, "Couldn't start the purchase. Please try again.")
+                            Unit
+                        }
                         if (primary) {
                             Button(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(label) }
                         } else {

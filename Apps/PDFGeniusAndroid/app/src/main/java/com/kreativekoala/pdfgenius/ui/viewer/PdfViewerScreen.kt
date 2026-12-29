@@ -100,7 +100,13 @@ class PdfViewerViewModel @Inject constructor(
                         (0 until r.pageCount).map { i -> r.openPage(i).use { it.width to it.height } }
                     }
                 }
-                _state.value = ViewerUiState(document = doc, pageSizes = sizes)
+                _state.value = if (sizes.isEmpty()) {
+                    // Without this the viewer would spin forever on a PDF with no pages.
+                    com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.PDF_VIEW_FAIL)
+                    ViewerUiState(document = doc, error = com.kreativekoala.pdfgenius.ui.Notice.PDF_HAS_NO_PAGES)
+                } else {
+                    ViewerUiState(document = doc, pageSizes = sizes)
+                }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.PDF_VIEW_FAIL)
                 _state.value = ViewerUiState(document = doc, error = "Couldn't open this PDF.")
@@ -108,16 +114,23 @@ class PdfViewerViewModel @Inject constructor(
         }
     }
 
+    /** The page as a bitmap, or null when it can't be drawn (the page then says so instead of staying blank). */
     suspend fun renderPage(index: Int, widthPx: Int): Bitmap? = lock.withLock {
         withContext(Dispatchers.Default) {
             val r = renderer ?: return@withContext null
-            r.openPage(index).use { page ->
+            try { r.openPage(index).use { page ->
                 val w = widthPx.coerceIn(1, 2000)
                 val h = (w.toFloat() * page.height / page.width).toInt().coerceAtLeast(1)
                 Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
                     Canvas(it).drawColor(Color.WHITE)
                     page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 }
+            } } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                // A damaged page or out of memory: counted once, shown as a message on the page.
+                com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.PDF_VIEW_FAIL)
+                null
             }
         }
     }
@@ -130,14 +143,23 @@ class PdfViewerViewModel @Inject constructor(
 
 fun sharePdf(context: Context, document: PdfDocument) {
     val file = File(document.filePath)
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    if (!file.exists()) {
+        com.kreativekoala.pdfgenius.ui.Notice.failure(context, com.kreativekoala.pdfgenius.ui.Notice.FILE_MISSING)
+        return
+    }
+    val uri = try {
+        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    } catch (e: IllegalArgumentException) {
+        com.kreativekoala.pdfgenius.ui.Notice.failure(context, com.kreativekoala.pdfgenius.ui.Notice.SHARE_FAILED)
+        return
+    }
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "application/pdf"
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.PDF_SHARED)
-    context.startActivity(Intent.createChooser(send, "Share ${document.title}"))
+    com.kreativekoala.pdfgenius.ui.Notice.startActivity(context, Intent.createChooser(send, "Share ${document.title}"), com.kreativekoala.pdfgenius.ui.Notice.SHARE_FAILED)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -191,7 +213,11 @@ fun PdfViewerScreen(onBack: () -> Unit, viewModel: PdfViewerViewModel = hiltView
 @Composable
 private fun PdfPage(viewModel: PdfViewerViewModel, index: Int, widthPx: Int, aspect: Float) {
     var bitmap by remember(index, widthPx) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(index, widthPx) { bitmap = viewModel.renderPage(index, widthPx) }
+    var failed by remember(index, widthPx) { mutableStateOf(false) }
+    LaunchedEffect(index, widthPx) {
+        bitmap = viewModel.renderPage(index, widthPx)
+        failed = bitmap == null
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -200,6 +226,9 @@ private fun PdfPage(viewModel: PdfViewerViewModel, index: Int, widthPx: Int, asp
             .background(androidx.compose.ui.graphics.Color.White),
         contentAlignment = Alignment.Center,
     ) {
+        if (failed) {
+            Text(com.kreativekoala.pdfgenius.ui.Notice.PAGE_RENDER_FAILED, color = MaterialTheme.colorScheme.error)
+        }
         bitmap?.let {
             Image(
                 bitmap = it.asImageBitmap(),

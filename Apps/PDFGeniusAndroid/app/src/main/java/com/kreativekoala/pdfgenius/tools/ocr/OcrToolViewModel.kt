@@ -23,6 +23,8 @@ data class OcrUiState(
     val isExtracting: Boolean = false,
     val extractedText: String = "",
     val error: String? = null,
+    /** A picked PDF is being copied in. */
+    val isLoadingFile: Boolean = false,
     val showPaywall: Boolean = false,
 )
 
@@ -39,7 +41,9 @@ class OcrToolViewModel @Inject constructor(
 
     fun pickFile(uri: Uri) {
         viewModelScope.launch {
-            val file = PdfFileImporter.copyUriToWorkingFile(context, uri) ?: run {
+            _state.update { it.copy(isLoadingFile = true, error = null) }
+            val file = try { PdfFileImporter.copyUriToWorkingFile(context, uri) } finally { _state.update { it.copy(isLoadingFile = false) } }
+            if (file == null) {
                 _state.update { it.copy(error = "Couldn't open that file. Choose a PDF that isn't password-protected.") }
                 return@launch
             }

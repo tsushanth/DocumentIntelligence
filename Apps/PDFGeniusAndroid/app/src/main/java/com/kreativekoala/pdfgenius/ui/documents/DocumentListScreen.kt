@@ -3,6 +3,9 @@ package com.kreativekoala.pdfgenius.ui.documents
 import android.net.Uri
 import android.text.format.Formatter
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LinearProgressIndicator
+import com.kreativekoala.pdfgenius.ui.Notice
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -53,6 +56,8 @@ fun DocumentListScreen(
 ) {
     val documents by viewModel.documents.collectAsState()
     val error by viewModel.error.collectAsState()
+    val importing by viewModel.importing.collectAsState()
+    val context = LocalContext.current
 
     // A PDF opened from another app ("Open with PDFGenius"): add it to the library and show it.
     LaunchedEffect(incomingPdf) {
@@ -69,7 +74,7 @@ fun DocumentListScreen(
     Scaffold(
         topBar = { TopAppBar(title = { Text("Documents") }) },
         floatingActionButton = {
-            FloatingActionButton(onClick = { importLauncher.launch("application/pdf") }) {
+            FloatingActionButton(onClick = { Notice.launch(context, importLauncher, "application/pdf") }) {
                 Icon(Icons.Default.Add, contentDescription = "Import PDF")
             }
         },
@@ -80,6 +85,9 @@ fun DocumentListScreen(
                 confirmButton = { TextButton(onClick = viewModel::clearError) { Text("OK") } },
                 text = { Text(msg) },
             )
+        }
+        if (importing) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(padding))
         }
         if (documents.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {

@@ -27,6 +27,8 @@ data class SplitUiState(
     val success: Boolean = false,
     val savedDocumentId: String? = null,
     val error: String? = null,
+    /** A picked PDF is being copied in. */
+    val isLoadingFile: Boolean = false,
 )
 
 @HiltViewModel
@@ -41,7 +43,9 @@ class SplitToolViewModel @Inject constructor(
 
     fun pickFile(uri: Uri) {
         viewModelScope.launch {
-            val file = PdfFileImporter.copyUriToWorkingFile(context, uri) ?: run {
+            _state.update { it.copy(isLoadingFile = true, error = null) }
+            val file = try { PdfFileImporter.copyUriToWorkingFile(context, uri) } finally { _state.update { it.copy(isLoadingFile = false) } }
+            if (file == null) {
                 _state.update { it.copy(error = "Couldn't open that file. Choose a PDF that isn't password-protected.") }
                 return@launch
             }

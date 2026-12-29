@@ -160,10 +160,10 @@ object ExitFeedback {
             .putString(KEY_PENDING_TRIGGER, TRIGGER_CANCEL).apply()
     }
 
-    /** The user tapped "Something not working?" in Settings. */
-    fun onSettingsFeedback(context: Context) {
+    /** The user tapped "Something not working?" in Settings. False when no form could be shown (the caller then says so). */
+    fun onSettingsFeedback(context: Context): Boolean {
         engine(context)
-        request(TRIGGER_SETTINGS, FormFamily.EXIT, Origin.USER_REQUESTED)
+        return request(TRIGGER_SETTINGS, FormFamily.EXIT, Origin.USER_REQUESTED) is PromptResult.Granted
     }
 
     fun finished(handle: PromptHandle) {
