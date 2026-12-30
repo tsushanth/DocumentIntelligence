@@ -114,6 +114,8 @@ fun PDFGeniusNavHost(incomingPdf: Uri? = null, onIncomingHandled: () -> Unit = {
                     activity?.let { RatingKit.askIfPending(it) }
                     // Play's update dialog after a finished tool, otherwise WhatsNew's card (RatingKit-Android :update shows it).
                     (activity as? androidx.activity.ComponentActivity)?.let { InAppUpdate.onHomeResumed(it) }
+                    // Fix notice card, after the other prompts; never in a session where one of them showed (the kit enforces it).
+                    activity?.let { com.kreativekoala.notices.Notices.maybeShow(it) }
                     // "Enjoying PDFGenius?" on the document list, after the WhatsNew moment (never both in one session).
                     delay(EnjoyPrompt.SHOW_DELAY_MS)
                     activity?.let { EnjoyPrompt.maybeShow(it, EnjoyPrompt.PLACEMENT_DOCUMENTS) }

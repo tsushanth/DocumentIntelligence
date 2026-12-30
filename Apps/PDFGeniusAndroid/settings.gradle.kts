@@ -31,6 +31,8 @@ include(":update")
 project(":update").projectDir = file("/Users/sushanthtiruvaipati/Documents/GitHub/RatingKit-Android/update")
 include(":enjoy")
 project(":enjoy").projectDir = file("/Users/sushanthtiruvaipati/Documents/GitHub/RatingKit-Android/enjoy")
+include(":notices")
+project(":notices").projectDir = file("/Users/sushanthtiruvaipati/Documents/GitHub/RatingKit-Android/notices")
 // UserSignalKit: sender for the id-free review-card counters (feedback/RatingCounters.kt).
 include(":usersignal")
 project(":usersignal").projectDir = file("/Users/sushanthtiruvaipati/Documents/GitHub/UserSignalKit-Android/usersignal")
