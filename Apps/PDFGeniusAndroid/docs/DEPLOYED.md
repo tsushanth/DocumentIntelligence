@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 2026-12-29 Android 1.0.14 (16): production completed 100% (unresponsive-tap fixes)
+- Source: origin/main `e5fd8bc` (squash of bump PR #50 on top of #49); built in a detached worktree at that commit (tree identical), build-slot (kit isolation), `:app:bundleRelease :app:assembleRelease` with exitFeedbackKey, R8/minify unchanged. Unit tests ran on the audit PR (44/44), not re-run for the version-only bump. AAB sha256 `0cc9e5176eee0bdd5e0e17cdc9f7b829d2cfac3e4351cb47364a0f23a5b26f37`, upload cert ED:D1:37:83:...:52:F7.
+- Play edit `06520611191351879510`, notes "Every button now responds, with a clear message when something can't be done.". Read back: production = 16 only, completed. Previous: 1.0.13 (15). Rollback: fix forward as 17.
+- S22 release-config smoke (upload-key universal APK, uninstalled after): cold start, no crash; Settings > Restore purchases showed "No active Pro subscription found for the Google account signed in..."; with Google DocumentsUI disabled, + still opened Samsung My Files' PDF picker (the no-picker message cannot be reached on a Samsung phone).
+
 ## 2026-12-27 Android 1.0.13 (15): production completed 100% (Enjoying? No reasons to the server)
 - Source: origin/main `661be83` (squash of PR #44; worktree detached at main, tree identical), built after RatingKit be20d12 (Yes wait 3 days), build-slot (kit isolation), `:app:testDebugUnitTest :app:bundleRelease --no-build-cache`, no minify: 36 tests, 0 failures. AAB sha256 `850a8f3fd40a8a3aec6ba661adb76659d1b396c591b1514d303f5652849bcec4`, jar verified, upload cert ED:D1:...:52:F7.
 - Play edit `14791206968049781882`, notes "Small fixes and improvements.". Read back: production = 15 only, completed. Previous: 1.0.12 (14, enjoy1227). Rollback: ship 16 from a revert of #44.
