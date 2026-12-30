@@ -124,6 +124,7 @@ dependencies {
     implementation(project(":whatsnew"))
     implementation(project(":update"))
     implementation(project(":enjoy"))
+    implementation(project(":notices")) // fix notices: "we're fixing a problem you ran into" card (off until the Worker serves notices)
     implementation(project(":usersignal"))
     implementation("com.google.android.play:review-ktx:2.0.2")
 

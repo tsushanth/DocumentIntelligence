@@ -39,6 +39,12 @@ class PDFGeniusApplication : Application() {
         )
         // "Enjoying PDFGenius?" (RatingKit-Android :enjoy): answers and No reasons (never typed text) to /api/feedback, the email step as before (feedback/ReasonsSink.kt).
         com.kreativekoala.enjoy.Enjoy.init(this, com.kreativekoala.enjoy.Enjoy.Config(appName = EnjoyPrompt.APP_NAME, sink = com.kreativekoala.pdfgenius.feedback.ReasonsSink(EnjoyPrompt.SUPPORT_EMAIL), replyEmail = "support@kreativekoala.llc"))
+        // Fix notices (RatingKit-Android :notices): "we're fixing a problem you ran into" / "it's fixed", from the fix harness via the
+        // failure-reporter Worker. Inert until the Worker serves notices. No ids: this app has no lifecycle install id and no user_ref.
+        com.kreativekoala.notices.Notices.init(this, com.kreativekoala.notices.Notices.Config(
+            appId = "pdfgenius",
+            analytics = { name, _ -> com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(name) },
+        ))
 
         // Temporary copies made by the tools are only needed while a tool is open.
         Thread { PdfFileImporter.clearScratch(this) }.start()
