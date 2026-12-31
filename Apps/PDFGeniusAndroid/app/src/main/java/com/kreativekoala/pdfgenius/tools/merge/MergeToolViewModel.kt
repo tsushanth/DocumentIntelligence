@@ -1,5 +1,7 @@
 package com.kreativekoala.pdfgenius.tools.merge
 
+import com.kreativekoala.pdfgenius.R
+
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -78,7 +80,7 @@ class MergeToolViewModel @Inject constructor(
                 _state.update { it.copy(isMerging = false, success = true, savedDocumentId = doc.id) }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_MERGE, e)
-                _state.update { it.copy(isMerging = false, error = e.message ?: "Failed to merge PDFs.") }
+                _state.update { it.copy(isMerging = false, error = context.getString(R.string.tool_err_merge)) }
             }
         }
     }

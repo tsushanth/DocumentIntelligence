@@ -1,5 +1,7 @@
 package com.kreativekoala.pdfgenius.tools.convert
 
+import com.kreativekoala.pdfgenius.R
+
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -73,7 +75,7 @@ class ConvertToolViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_CONVERT, e)
-                _state.update { it.copy(isConverting = false, error = e.message ?: "Failed to convert PDF.") }
+                _state.update { it.copy(isConverting = false, error = context.getString(R.string.tool_err_convert)) }
             }
         }
     }
@@ -106,7 +108,7 @@ class ConvertToolViewModel @Inject constructor(
                 _state.update { it.copy(isSaving = false, savedCount = saved, success = saved > 0, error = saveResultError(saved)) }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_CONVERT, e)
-                _state.update { it.copy(isSaving = false, error = e.message ?: "Failed to save images.") }
+                _state.update { it.copy(isSaving = false, error = context.getString(R.string.tool_err_save_images)) }
             }
         }
     }

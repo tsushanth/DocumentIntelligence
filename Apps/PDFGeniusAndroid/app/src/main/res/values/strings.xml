@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">PDFGenius</string>
+    <!-- PDF tool errors: our own sentence, never the exception text (C3, owner-approved 2026-12-30) -->
+    <string name="tool_err_compress">Failed to compress PDF. Please try again.</string>
+    <string name="tool_err_save_compressed">Failed to save compressed PDF. Please try again.</string>
+    <string name="tool_err_convert">Failed to convert PDF. Please try again.</string>
+    <string name="tool_err_save_images">Failed to save images. Please try again.</string>
+    <string name="tool_err_merge">Failed to merge PDFs. Please try again.</string>
+    <string name="tool_err_ocr">Failed to extract text. Please try again.</string>
+    <string name="tool_err_split">Failed to split PDF. Please try again.</string>
 </resources>
