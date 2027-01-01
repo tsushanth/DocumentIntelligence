@@ -39,6 +39,10 @@ class PDFGeniusApplication : Application() {
         )
         // "Enjoying PDFGenius?" (RatingKit-Android :enjoy): answers and No reasons (never typed text) to /api/feedback, the email step as before (feedback/ReasonsSink.kt).
         com.kreativekoala.enjoy.Enjoy.init(this, com.kreativekoala.enjoy.Enjoy.Config(appName = EnjoyPrompt.APP_NAME, sink = com.kreativekoala.pdfgenius.feedback.ReasonsSink(EnjoyPrompt.SUPPORT_EMAIL), replyEmail = "support@kreativekoala.llc"))
+        // What the person just did (import, each tool and its save: outcome, short code, wait) rides on every Yes / No, so a No
+        // without reasons still says what happened (feedback/Trail.kt; ReasonsSink adds it to the server copy). Ids, codes and timings only.
+        com.kreativekoala.enjoy.SessionTrail.init(this)
+        com.kreativekoala.enjoy.Enjoy.setContextProvider { com.kreativekoala.enjoy.SessionTrail.snapshot() }
         // Fix notices (RatingKit-Android :notices): "we're fixing a problem you ran into" / "it's fixed", from the fix harness via the
         // failure-reporter Worker. Inert until the Worker serves notices. No ids: this app has no lifecycle install id and no user_ref.
         com.kreativekoala.notices.Notices.init(this, com.kreativekoala.notices.Notices.Config(

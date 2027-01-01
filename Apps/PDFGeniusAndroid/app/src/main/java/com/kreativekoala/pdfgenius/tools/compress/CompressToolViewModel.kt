@@ -1,5 +1,6 @@
 package com.kreativekoala.pdfgenius.tools.compress
 
+import com.kreativekoala.pdfgenius.feedback.Trail
 import com.kreativekoala.pdfgenius.R
 
 import android.content.Context
@@ -71,13 +72,16 @@ class CompressToolViewModel @Inject constructor(
         val file = _state.value.sourceFile ?: return
         _state.update { it.copy(isCompressing = true, error = null) }
         viewModelScope.launch {
+            val startedNs = System.nanoTime()
             try {
                 val outDir = File(context.filesDir, "tool_outputs").apply { mkdirs() }
                 val outFile = File(outDir, "${file.nameWithoutExtension}_compressed.pdf")
                 val result = engine.compress(file, _state.value.quality, outFile)
+                Trail.ok(Trail.COMPRESS, Trail.since(startedNs))
                 _state.update { it.copy(isCompressing = false, result = result, outFile = outFile) }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_COMPRESS, e)
+                Trail.failed(Trail.COMPRESS, Trail.since(startedNs), e)
                 _state.update { it.copy(isCompressing = false, error = context.getString(R.string.tool_err_compress)) }
             }
         }
@@ -92,6 +96,7 @@ class CompressToolViewModel @Inject constructor(
         val source = _state.value.sourceFile
         _state.update { it.copy(isSaving = true, error = null) }
         viewModelScope.launch {
+            val startedNs = System.nanoTime()
             try {
                 val pdfDir = File(context.filesDir, "pdfs").apply { mkdirs() }
                 val name = "${PdfFileImporter.outputName("${source?.nameWithoutExtension ?: "Document"} compressed")}.pdf"
@@ -106,9 +111,11 @@ class CompressToolViewModel @Inject constructor(
                         sourceTool = SourceTool.COMPRESSED,
                     )
                 repository.save(doc)
+                Trail.ok(Trail.COMPRESS_SAVE, Trail.since(startedNs))
                 _state.update { it.copy(isSaving = false, success = true, savedDocumentId = doc.id) }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_COMPRESS, e)
+                Trail.failed(Trail.COMPRESS_SAVE, Trail.since(startedNs), e)
                 _state.update { it.copy(isSaving = false, error = context.getString(R.string.tool_err_save_compressed)) }
             }
         }

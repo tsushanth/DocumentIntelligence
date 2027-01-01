@@ -1,5 +1,6 @@
 package com.kreativekoala.pdfgenius.tools.split
 
+import com.kreativekoala.pdfgenius.feedback.Trail
 import com.kreativekoala.pdfgenius.R
 
 import android.content.Context
@@ -69,6 +70,7 @@ class SplitToolViewModel @Inject constructor(
         if (pages.isEmpty()) return
         _state.update { it.copy(isSplitting = true, error = null) }
         viewModelScope.launch {
+            val startedNs = System.nanoTime()
             try {
                 val outDir = File(context.filesDir, "pdfs").apply { mkdirs() }
                 val outFile = File(outDir, "${PdfFileImporter.outputName("Split")}.pdf")
@@ -82,9 +84,11 @@ class SplitToolViewModel @Inject constructor(
                         sourceTool = SourceTool.SPLIT,
                     )
                 repository.save(doc)
+                Trail.ok(Trail.SPLIT, Trail.since(startedNs))
                 _state.update { it.copy(isSplitting = false, success = true, savedDocumentId = doc.id) }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_SPLIT, e)
+                Trail.failed(Trail.SPLIT, Trail.since(startedNs), e)
                 _state.update { it.copy(isSplitting = false, error = context.getString(R.string.tool_err_split)) }
             }
         }

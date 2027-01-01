@@ -1,5 +1,6 @@
 package com.kreativekoala.pdfgenius.tools.merge
 
+import com.kreativekoala.pdfgenius.feedback.Trail
 import com.kreativekoala.pdfgenius.R
 
 import android.content.Context
@@ -64,6 +65,7 @@ class MergeToolViewModel @Inject constructor(
         if (files.size < 2) return
         _state.update { it.copy(isMerging = true, error = null) }
         viewModelScope.launch {
+            val startedNs = System.nanoTime()
             try {
                 val outDir = File(context.filesDir, "pdfs").apply { mkdirs() }
                 val outFile = File(outDir, "${PdfFileImporter.outputName("Merged")}.pdf")
@@ -77,9 +79,11 @@ class MergeToolViewModel @Inject constructor(
                         sourceTool = SourceTool.MERGED,
                     )
                 repository.save(doc)
+                Trail.ok(Trail.MERGE, Trail.since(startedNs))
                 _state.update { it.copy(isMerging = false, success = true, savedDocumentId = doc.id) }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_MERGE, e)
+                Trail.failed(Trail.MERGE, Trail.since(startedNs), e)
                 _state.update { it.copy(isMerging = false, error = context.getString(R.string.tool_err_merge)) }
             }
         }
