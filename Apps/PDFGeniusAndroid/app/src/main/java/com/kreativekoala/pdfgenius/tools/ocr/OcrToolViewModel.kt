@@ -1,5 +1,6 @@
 package com.kreativekoala.pdfgenius.tools.ocr
 
+import com.kreativekoala.pdfgenius.feedback.Trail
 import com.kreativekoala.pdfgenius.R
 
 import android.content.Context
@@ -64,13 +65,17 @@ class OcrToolViewModel @Inject constructor(
         }
         _state.update { it.copy(isExtracting = true, error = null) }
         viewModelScope.launch {
+            val startedNs = System.nanoTime()
             try {
                 val text = engine.extractText(file)
                 if (!billing.isPro.value) quota.recordUse()
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordOcrResult(text)
+                if (com.kreativekoala.pdfgenius.feedback.FeatureEvents.ocrFoundText(text)) Trail.ok(Trail.OCR, Trail.since(startedNs))
+                else Trail.failed(Trail.OCR, Trail.since(startedNs), "no_text")
                 _state.update { it.copy(isExtracting = false, extractedText = text) }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_OCR, e)
+                Trail.failed(Trail.OCR, Trail.since(startedNs), e)
                 _state.update { it.copy(isExtracting = false, error = context.getString(R.string.tool_err_ocr)) }
             }
         }

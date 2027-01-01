@@ -49,6 +49,19 @@ class ReasonsSinkTest {
         assertEquals(1, email.got.size)
     }
 
+    @Test fun serverCopyCarriesTheTrailButTheEmailDoesNot() {
+        val server = Capture(); val email = Capture()
+        ReasonsSink(email, server) { mapOf("last_action" to "merge", "last_outcome" to "failed") }.send(no(null, emptyList()))
+        assertEquals(mapOf("last_action" to "merge", "last_outcome" to "failed"), server.got.single().context)
+        assertTrue(email.got.single().context.isEmpty())
+    }
+
+    @Test fun aThrowingContextStillSendsTheAnswer() {
+        val server = Capture(); val email = Capture()
+        ReasonsSink(email, server) { throw IllegalStateException("x") }.send(no(null, emptyList()))
+        assertEquals(1, server.got.size)
+    }
+
     @Test fun wiredAsTheEnjoySink() {
         val src = File("src/main/java/com/kreativekoala/pdfgenius/PDFGeniusApplication.kt").readText()
         assertTrue(src.contains("ReasonsSink("))

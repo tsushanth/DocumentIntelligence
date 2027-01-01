@@ -1,5 +1,6 @@
 package com.kreativekoala.pdfgenius.tools
 
+import com.kreativekoala.pdfgenius.feedback.Trail
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -33,6 +34,7 @@ object PdfFileImporter {
         withContext(Dispatchers.IO) { copyBlocking(context, uri, subDir) }
 
     private fun copyBlocking(context: Context, uri: Uri, subDir: String): File? {
+        val startedNs = System.nanoTime()
         // Tool inputs get their own folder each, so the original file name is kept as is.
         val dir = if (subDir == TOOL_INPUTS) File(context.filesDir, "$subDir/${UUID.randomUUID()}") else File(context.filesDir, subDir)
         dir.mkdirs()
@@ -44,16 +46,19 @@ object PdfFileImporter {
         return try {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 destFile.outputStream().use { output -> input.copyTo(output) }
-            } ?: run { com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.PDF_IMPORT_FAIL); return null }
+            } ?: run { com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.PDF_IMPORT_FAIL); Trail.failed(Trail.IMPORT, Trail.since(startedNs), "no_stream"); return null }
             if (countPdfPages(destFile) <= 0) {
                 // Not a readable PDF (wrong type, damaged or password-protected).
                 destFile.delete()
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.PDF_IMPORT_FAIL_UNREADABLE)
+                Trail.failed(Trail.IMPORT, Trail.since(startedNs), "unreadable")
                 return null
             }
+            Trail.ok(Trail.IMPORT, Trail.since(startedNs))
             destFile
         } catch (e: Exception) {
             com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.PDF_IMPORT_FAIL)
+            Trail.failed(Trail.IMPORT, Trail.since(startedNs), e)
             null
         }
     }

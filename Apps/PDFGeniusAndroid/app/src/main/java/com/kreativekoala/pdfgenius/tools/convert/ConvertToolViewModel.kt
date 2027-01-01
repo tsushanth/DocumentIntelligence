@@ -1,5 +1,6 @@
 package com.kreativekoala.pdfgenius.tools.convert
 
+import com.kreativekoala.pdfgenius.feedback.Trail
 import com.kreativekoala.pdfgenius.R
 
 import android.content.ContentValues
@@ -63,10 +64,12 @@ class ConvertToolViewModel @Inject constructor(
         val file = _state.value.sourceFile ?: return
         _state.update { it.copy(isConverting = true, error = null) }
         viewModelScope.launch {
+            val startedNs = System.nanoTime()
             try {
                 val outDir = File(context.cacheDir, "converted_images")
                 val images = engine.convertToImages(file, outDir)
                 if (images.isEmpty()) com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_CONVERT)
+                if (images.isEmpty()) Trail.failed(Trail.CONVERT, Trail.since(startedNs), "no_pages") else Trail.ok(Trail.CONVERT, Trail.since(startedNs))
                 _state.update {
                     it.copy(
                         isConverting = false, convertedImages = images, selectedIndices = images.indices.toSet(),
@@ -75,6 +78,7 @@ class ConvertToolViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_CONVERT, e)
+                Trail.failed(Trail.CONVERT, Trail.since(startedNs), e)
                 _state.update { it.copy(isConverting = false, error = context.getString(R.string.tool_err_convert)) }
             }
         }
@@ -102,12 +106,15 @@ class ConvertToolViewModel @Inject constructor(
         if (images.isEmpty() || _state.value.isSaving) return
         _state.update { it.copy(isSaving = true, error = null) }
         viewModelScope.launch {
+            val startedNs = System.nanoTime()
             try {
                 val saved = withContext(Dispatchers.IO) { saveToGallery(images) }
                 if (saved == 0) com.kreativekoala.pdfgenius.feedback.FeatureEvents.record(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_CONVERT)
+                if (saved == 0) Trail.failed(Trail.CONVERT_SAVE, Trail.since(startedNs), "none_saved") else Trail.ok(Trail.CONVERT_SAVE, Trail.since(startedNs))
                 _state.update { it.copy(isSaving = false, savedCount = saved, success = saved > 0, error = saveResultError(saved)) }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_CONVERT, e)
+                Trail.failed(Trail.CONVERT_SAVE, Trail.since(startedNs), e)
                 _state.update { it.copy(isSaving = false, error = context.getString(R.string.tool_err_save_images)) }
             }
         }
