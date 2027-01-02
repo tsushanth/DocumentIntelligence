@@ -67,6 +67,8 @@ fun ConvertToolScreen(onDone: () -> Unit, onConverted: () -> Unit = {}, viewMode
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(12.dp)) {
+            // The error goes first: the empty-state boxes below fill the column, so anything after them is off-screen.
+            state.error?.let { err -> Text(err, color = androidx.compose.material3.MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp)) }
             when {
                 state.sourceFile == null -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
@@ -121,7 +123,6 @@ fun ConvertToolScreen(onDone: () -> Unit, onConverted: () -> Unit = {}, viewMode
                     }
                 }
             }
-            state.error?.let { err -> Text(err, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
         }
     }
 }
