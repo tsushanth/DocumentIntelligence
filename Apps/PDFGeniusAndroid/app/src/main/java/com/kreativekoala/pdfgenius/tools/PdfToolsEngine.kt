@@ -9,6 +9,11 @@ import android.graphics.Paint
 import android.graphics.pdf.PdfDocument as AndroidPdfDocument
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import android.content.Context
+import android.util.Log
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
+import dagger.hilt.android.qualifiers.ApplicationContext
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -22,22 +27,59 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * PDF tools built on the stock android.graphics.pdf package (PdfRenderer for reading,
- * PdfDocument for writing) plus ML Kit's bundled on-device text recognizer for OCR.
+ * PDF tools. Merge, Split and Compress copy pages with PDFBox ([TextPdf]), so text stays selectable and
+ * searchable. Convert and OCR use the stock PdfRenderer plus ML Kit's bundled on-device text recognizer.
  *
- * Android's PdfRenderer can only rasterize pages; it cannot copy a page's vector/text
- * content into a new document. So Merge and Split render each source page to a bitmap
- * (2x) and place it on an output page of the same size in points. Output looks the same,
- * but pages become images (text is no longer selectable).
+ * The old picture path (render each page to a bitmap and place it on a new page) is kept for two cases only:
+ * a file PDFBox cannot parse (PdfRenderer often still can), and Compress's explicit "Smallest file" option.
+ * A password-protected file gets [PdfToolException] with [PdfToolException.Reason.PASSWORD].
  *
- * Pages are processed one at a time, so memory stays flat however long the document is,
- * and all work runs on Dispatchers.Default, off the main thread.
+ * All work runs on Dispatchers.Default, off the main thread.
  */
 @Singleton
-class PdfToolsEngine @Inject constructor() {
+class PdfToolsEngine @Inject constructor(@ApplicationContext private val appContext: Context) {
     companion object {
         /** What extractText returns when OCR found no text (shown as is on the result screen). */
         const val NO_TEXT_MESSAGE = "No text could be extracted from this PDF."
+    }
+
+    /** What a merge / split produced: [keptText] is false when the file could only be copied as page pictures. */
+    data class ToolOutput(val keptText: Boolean)
+
+    init {
+        // PDFBox reads its font and CMap tables from the app's assets.
+        PDFBoxResourceLoader.init(appContext)
+    }
+
+    /**
+     * Runs the text-keeping [textPath]; a password stops with a clear reason, any other read failure falls back to
+     * [rasterPath]. If both fail, the file is reported as damaged.
+     */
+    private inline fun keepTextOrFallBack(outFile: File, textPath: () -> Unit, rasterPath: () -> Unit): Boolean {
+        try {
+            textPath()
+            return true
+        } catch (e: InvalidPasswordException) {
+            outFile.delete()
+            throw PdfToolException(PdfToolException.Reason.PASSWORD, e)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            outFile.delete()
+            throw e
+        } catch (e: Throwable) {
+            if (e !is Exception && e !is OutOfMemoryError && e !is StackOverflowError) throw e
+            outFile.delete()
+            Log.w("PdfToolsEngine", "text-keeping path failed (${e.javaClass.simpleName}), using page pictures")
+            try {
+                rasterPath()
+            } catch (r: SecurityException) {
+                throw PdfToolException(PdfToolException.Reason.PASSWORD, r)
+            } catch (r: kotlinx.coroutines.CancellationException) {
+                throw r
+            } catch (r: Exception) {
+                throw PdfToolException(PdfToolException.Reason.DAMAGED, r)
+            }
+            return false
+        }
     }
 
 
@@ -97,32 +139,49 @@ class PdfToolsEngine @Inject constructor() {
         }
     }
 
-    /** Merge: combine pages from all [sourceFiles] in order into one new PDF. */
-    suspend fun merge(sourceFiles: List<File>, outFile: File) = withContext(Dispatchers.Default) {
+    /** Merge: combine pages from all [sourceFiles] in order into one new PDF, keeping text. */
+    suspend fun merge(sourceFiles: List<File>, outFile: File): ToolOutput = withContext(Dispatchers.Default) {
         require(sourceFiles.size >= 2) { "Merge requires at least 2 files" }
-        writePdf(outFile) { doc ->
-            for (f in sourceFiles) {
-                forEachPage(f) { _, bmp, w, h -> doc.addBitmapPage(bmp, w, h) }
-            }
+        ToolOutput(keepTextOrFallBack(outFile, { TextPdf.merge(sourceFiles, outFile) }) { rasterMerge(sourceFiles, outFile) })
+    }
+
+    /** The old picture path for merge (fallback only). */
+    internal fun rasterMerge(sourceFiles: List<File>, outFile: File) = writePdf(outFile) { doc ->
+        for (f in sourceFiles) {
+            forEachPage(f) { _, bmp, w, h -> doc.addBitmapPage(bmp, w, h) }
         }
     }
 
-    /** Split: extract the given zero-based [pageIndices] from [sourceFile] into one new PDF. */
-    suspend fun split(sourceFile: File, pageIndices: List<Int>, outFile: File) = withContext(Dispatchers.Default) {
+    /** Split: extract the given zero-based [pageIndices] from [sourceFile] into one new PDF, keeping text. */
+    suspend fun split(sourceFile: File, pageIndices: List<Int>, outFile: File): ToolOutput = withContext(Dispatchers.Default) {
         require(pageIndices.isNotEmpty()) { "Split requires at least 1 page selected" }
         val wanted = pageIndices.toSet()
-        writePdf(outFile) { doc ->
-            forEachPage(sourceFile, pageFilter = { it in wanted }) { _, bmp, w, h -> doc.addBitmapPage(bmp, w, h) }
-        }
+        ToolOutput(keepTextOrFallBack(outFile, { TextPdf.split(sourceFile, wanted, outFile) }) {
+            writePdf(outFile) { doc ->
+                forEachPage(sourceFile, pageFilter = { it in wanted }) { _, bmp, w, h -> doc.addBitmapPage(bmp, w, h) }
+            }
+        })
     }
 
     /**
-     * Compress: rasterize each page at a resolution set by [quality] (1-100), re-encode it
-     * through JPEG, and rebuild the PDF. The output size is measured, not assumed; callers
-     * should check [CompressResult.isSmaller] before keeping the result.
+     * Compress. By default ([keepText] true) text and vector content stay as they are and only large embedded images are
+     * scaled down and re-saved at [quality] (1-100). With [keepText] false ("Smallest file"), every page is rendered to a
+     * JPEG picture at a resolution set by [quality]: smaller for scanned files, but text can no longer be selected.
+     * The output size is measured, not assumed; callers should check [CompressResult.isSmaller] before keeping the result.
      */
-    suspend fun compress(sourceFile: File, quality: Int, outFile: File): CompressResult = withContext(Dispatchers.Default) {
+    suspend fun compress(sourceFile: File, quality: Int, outFile: File, keepText: Boolean = true): CompressResult = withContext(Dispatchers.Default) {
         val originalSize = sourceFile.length()
+        val kept = if (keepText) {
+            keepTextOrFallBack(outFile, { TextPdf.compressKeepingText(sourceFile, quality, outFile) }) { rasterCompress(sourceFile, quality, outFile) }
+        } else {
+            try { rasterCompress(sourceFile, quality, outFile) } catch (e: SecurityException) { throw PdfToolException(PdfToolException.Reason.PASSWORD, e) }
+            false
+        }
+        CompressResult(originalSize = originalSize, compressedSize = outFile.length(), keptText = kept)
+    }
+
+    /** Every page as a JPEG picture (the "Smallest file" option, and the fallback for files PDFBox cannot read). */
+    private fun rasterCompress(sourceFile: File, quality: Int, outFile: File) {
         // Lower quality also lowers resolution: 1.0x at the low end, 1.5x at the top.
         val scale = 1.0f + 0.5f * (quality.coerceIn(1, 100) / 100f)
         writePdf(outFile) { doc ->
@@ -138,10 +197,9 @@ class PdfToolsEngine @Inject constructor() {
                 }
             }
         }
-        CompressResult(originalSize = originalSize, compressedSize = outFile.length())
     }
 
-    data class CompressResult(val originalSize: Long, val compressedSize: Long) {
+    data class CompressResult(val originalSize: Long, val compressedSize: Long, val keptText: Boolean = true) {
         val isSmaller: Boolean get() = compressedSize in 1 until originalSize
         val savingsPercent: Double
             get() = if (originalSize <= 0) 0.0 else (originalSize - compressedSize) * 100.0 / originalSize

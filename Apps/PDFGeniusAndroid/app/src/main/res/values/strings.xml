@@ -8,4 +8,11 @@
     <string name="tool_err_merge">Failed to merge PDFs. Please try again.</string>
     <string name="tool_err_ocr">Failed to extract text. Please try again.</string>
     <string name="tool_err_split">Failed to split PDF. Please try again.</string>
+    <string name="tool_err_password">This PDF is password-protected. Remove the password first, then try again.</string>
+    <string name="tool_err_damaged">This PDF couldn\'t be read. It may be damaged.</string>
+    <!-- Compress: the explicit lower-quality option (off by default; the default keeps text) -->
+    <string name="compress_smallest_title">Smallest file</string>
+    <string name="compress_smallest_body">Pages become pictures: text can\'t be selected or searched.</string>
+    <string name="compress_text_kept">Text kept: still selectable and searchable.</string>
+    <string name="compress_text_lost">Pages were saved as pictures: text can\'t be selected.</string>
 </resources>

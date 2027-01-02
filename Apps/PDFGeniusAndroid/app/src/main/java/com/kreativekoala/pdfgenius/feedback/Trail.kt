@@ -51,6 +51,9 @@ object Trail {
 
     fun ok(action: String, durationMs: Long) = record(action, SessionTrail.OK, durationMs, null)
 
+    /** Finished, with a note such as `raster_fallback` (the file could only be copied as page pictures). */
+    fun ok(action: String, durationMs: Long, code: String) = record(action, SessionTrail.OK, durationMs, sanitize(code))
+
     fun failed(action: String, durationMs: Long, code: String) = record(action, SessionTrail.FAILED, durationMs, sanitize(code))
 
     /** A caught failure; a coroutine cancelled because the screen closed is recorded as cancelled, not failed. */
