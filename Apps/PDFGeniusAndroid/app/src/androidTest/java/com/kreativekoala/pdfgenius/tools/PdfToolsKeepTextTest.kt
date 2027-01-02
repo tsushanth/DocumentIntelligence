@@ -15,6 +15,7 @@ import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
 import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
 import com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import kotlinx.coroutines.runBlocking
@@ -41,7 +42,7 @@ class PdfToolsKeepTextTest {
     }
 
     /** A PDF whose page i says "<word> page <i+1>". */
-    private fun textPdf(name: String, word: String, pages: Int, withPhoto: Boolean = false): File {
+    private fun textPdf(name: String, word: String, pages: Int, withPhoto: Boolean = false, jpeg: Boolean = false): File {
         val f = File(dir, name)
         PDDocument().use { doc ->
             repeat(pages) { i ->
@@ -49,7 +50,7 @@ class PdfToolsKeepTextTest {
                 doc.addPage(page)
                 PDPageContentStream(doc, page).use { cs ->
                     if (withPhoto) {
-                        val img = LosslessFactory.createFromImage(doc, photo())
+                        val img = if (jpeg) JPEGFactory.createFromImage(doc, photo(2800, 2100), 0.95f) else LosslessFactory.createFromImage(doc, photo())
                         cs.drawImage(img, 50f, 200f, 500f, 375f)
                     }
                     cs.beginText()
@@ -65,8 +66,7 @@ class PdfToolsKeepTextTest {
     }
 
     /** A photo-like 1600x1200 image (gradient plus grain): stored losslessly it is large, as JPEG much smaller. */
-    private fun photo(): Bitmap {
-        val w = 1600; val h = 1200
+    private fun photo(w: Int = 1600, h: Int = 1200): Bitmap {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.drawPaint(Paint().apply { shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), Color.rgb(30, 90, 160), Color.rgb(240, 200, 120), Shader.TileMode.CLAMP) })
@@ -123,6 +123,24 @@ class PdfToolsKeepTextTest {
         val t = text(out)
         assertTrue(t, t.contains("Delta page 1"))
         assertTrue(t, t.contains("Delta page 2"))
+    }
+
+    @Test fun compressShrinksLargeJpegPhotosAndKeepsText() = runBlocking {
+        val src = textPdf("jpeg.pdf", "Juliet", 2, withPhoto = true, jpeg = true)
+        val out = File(dir, "jpeg_c.pdf")
+        val result = engine.compress(src, 50, out)
+        assertTrue(result.keptText)
+        assertTrue("not smaller: ${result.originalSize} -> ${result.compressedSize}", result.isSmaller)
+        val t = text(out)
+        assertTrue(t, t.contains("Juliet page 2"))
+        // the photo is still there and still renders
+        PDDocument.load(out).use { d ->
+            val res = d.getPage(0).resources
+            val name = res.xObjectNames.first()
+            val img = res.getXObject(name) as com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
+            assertTrue("downscaled: ${img.width}", img.width in 1000..1750)
+            assertTrue(img.image != null)
+        }
     }
 
     @Test fun compressOfTextOnlyFileIsNeverLarger() = runBlocking {
