@@ -70,10 +70,34 @@ fun CompressToolScreen(onDone: () -> Unit, onSaved: (String) -> Unit, viewModel:
                     onValueChange = { viewModel.setQuality(it.toInt()) },
                     valueRange = 10f..90f,
                 )
+                androidx.compose.foundation.layout.Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(androidx.compose.ui.res.stringResource(com.kreativekoala.pdfgenius.R.string.compress_smallest_title))
+                        Text(
+                            androidx.compose.ui.res.stringResource(com.kreativekoala.pdfgenius.R.string.compress_smallest_body),
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    androidx.compose.material3.Switch(
+                        checked = state.smallestFile,
+                        onCheckedChange = { viewModel.setSmallestFile(it) },
+                        enabled = !state.isCompressing,
+                    )
+                }
 
                 state.result?.let { result ->
                     Text("Original: ${Formatter.formatShortFileSize(context, result.originalSize)}")
                     Text("Compressed: ${Formatter.formatShortFileSize(context, result.compressedSize)}")
+                    Text(
+                        androidx.compose.ui.res.stringResource(
+                            if (result.keptText) com.kreativekoala.pdfgenius.R.string.compress_text_kept
+                            else com.kreativekoala.pdfgenius.R.string.compress_text_lost,
+                        ),
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                    )
                     if (result.isSmaller) {
                         Text("Savings: ${"%.1f".format(result.savingsPercent)}%")
                         Button(onClick = { viewModel.saveResult() }, enabled = !state.isSaving, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
@@ -83,7 +107,7 @@ fun CompressToolScreen(onDone: () -> Unit, onSaved: (String) -> Unit, viewModel:
                     } else {
                         Text(
                             "This PDF is already compact: the compressed copy would not be smaller. " +
-                                "Try a lower quality, or keep the original.",
+                                (if (state.smallestFile) "Try a lower quality, or keep the original." else "Try a lower quality or Smallest file, or keep the original."),
                             modifier = Modifier.padding(top = 8.dp),
                         )
                         Button(onClick = { viewModel.resetResult() }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {

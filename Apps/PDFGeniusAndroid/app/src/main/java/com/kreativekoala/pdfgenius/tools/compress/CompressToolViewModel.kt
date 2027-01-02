@@ -26,7 +26,9 @@ import javax.inject.Inject
 
 data class CompressUiState(
     val sourceFile: File? = null,
-    val quality: Int = 50, // 1-100, matches iOS's 0.1-0.9 JPEG quality slider, scaled to Bitmap.compress's 1-100
+    val quality: Int = 50,
+    /** "Smallest file": render pages to pictures (text lost). Off by default, so text is kept. */
+    val smallestFile: Boolean = false, // 1-100, matches iOS's 0.1-0.9 JPEG quality slider, scaled to Bitmap.compress's 1-100
     val isCompressing: Boolean = false,
     val result: PdfToolsEngine.CompressResult? = null,
     val outFile: File? = null,
@@ -63,6 +65,11 @@ class CompressToolViewModel @Inject constructor(
 
     fun setQuality(q: Int) = _state.update { it.copy(quality = q) }
 
+    fun setSmallestFile(on: Boolean) {
+        _state.value.outFile?.delete()
+        _state.update { it.copy(smallestFile = on, result = null, outFile = null) }
+    }
+
     fun resetResult() {
         _state.value.outFile?.delete()
         _state.update { it.copy(result = null, outFile = null) }
@@ -76,13 +83,13 @@ class CompressToolViewModel @Inject constructor(
             try {
                 val outDir = File(context.filesDir, "tool_outputs").apply { mkdirs() }
                 val outFile = File(outDir, "${file.nameWithoutExtension}_compressed.pdf")
-                val result = engine.compress(file, _state.value.quality, outFile)
-                Trail.ok(Trail.COMPRESS, Trail.since(startedNs))
+                val result = engine.compress(file, _state.value.quality, outFile, keepText = !_state.value.smallestFile)
+                if (result.keptText || _state.value.smallestFile) Trail.ok(Trail.COMPRESS, Trail.since(startedNs)) else Trail.ok(Trail.COMPRESS, Trail.since(startedNs), "raster_fallback")
                 _state.update { it.copy(isCompressing = false, result = result, outFile = outFile) }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_COMPRESS, e)
                 Trail.failed(Trail.COMPRESS, Trail.since(startedNs), e)
-                _state.update { it.copy(isCompressing = false, error = context.getString(R.string.tool_err_compress)) }
+                _state.update { it.copy(isCompressing = false, error = com.kreativekoala.pdfgenius.tools.PdfToolException.message(context, e, R.string.tool_err_compress)) }
             }
         }
     }

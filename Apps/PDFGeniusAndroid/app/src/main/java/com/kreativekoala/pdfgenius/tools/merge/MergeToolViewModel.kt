@@ -69,7 +69,7 @@ class MergeToolViewModel @Inject constructor(
             try {
                 val outDir = File(context.filesDir, "pdfs").apply { mkdirs() }
                 val outFile = File(outDir, "${PdfFileImporter.outputName("Merged")}.pdf")
-                engine.merge(files, outFile)
+                val output = engine.merge(files, outFile)
                 val doc = PdfDocument(
                         title = outFile.nameWithoutExtension,
                         filePath = outFile.absolutePath,
@@ -79,12 +79,12 @@ class MergeToolViewModel @Inject constructor(
                         sourceTool = SourceTool.MERGED,
                     )
                 repository.save(doc)
-                Trail.ok(Trail.MERGE, Trail.since(startedNs))
+                if (output.keptText) Trail.ok(Trail.MERGE, Trail.since(startedNs)) else Trail.ok(Trail.MERGE, Trail.since(startedNs), "raster_fallback")
                 _state.update { it.copy(isMerging = false, success = true, savedDocumentId = doc.id) }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_MERGE, e)
                 Trail.failed(Trail.MERGE, Trail.since(startedNs), e)
-                _state.update { it.copy(isMerging = false, error = context.getString(R.string.tool_err_merge)) }
+                _state.update { it.copy(isMerging = false, error = com.kreativekoala.pdfgenius.tools.PdfToolException.message(context, e, R.string.tool_err_merge)) }
             }
         }
     }

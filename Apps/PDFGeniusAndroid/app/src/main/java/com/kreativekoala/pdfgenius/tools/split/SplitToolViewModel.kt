@@ -74,7 +74,7 @@ class SplitToolViewModel @Inject constructor(
             try {
                 val outDir = File(context.filesDir, "pdfs").apply { mkdirs() }
                 val outFile = File(outDir, "${PdfFileImporter.outputName("Split")}.pdf")
-                engine.split(file, pages.toList(), outFile)
+                val output = engine.split(file, pages.toList(), outFile)
                 val doc = PdfDocument(
                         title = outFile.nameWithoutExtension,
                         filePath = outFile.absolutePath,
@@ -84,12 +84,12 @@ class SplitToolViewModel @Inject constructor(
                         sourceTool = SourceTool.SPLIT,
                     )
                 repository.save(doc)
-                Trail.ok(Trail.SPLIT, Trail.since(startedNs))
+                if (output.keptText) Trail.ok(Trail.SPLIT, Trail.since(startedNs)) else Trail.ok(Trail.SPLIT, Trail.since(startedNs), "raster_fallback")
                 _state.update { it.copy(isSplitting = false, success = true, savedDocumentId = doc.id) }
             } catch (e: Exception) {
                 com.kreativekoala.pdfgenius.feedback.FeatureEvents.recordFailure(com.kreativekoala.pdfgenius.feedback.FeatureEvents.TOOL_FAILED_SPLIT, e)
                 Trail.failed(Trail.SPLIT, Trail.since(startedNs), e)
-                _state.update { it.copy(isSplitting = false, error = context.getString(R.string.tool_err_split)) }
+                _state.update { it.copy(isSplitting = false, error = com.kreativekoala.pdfgenius.tools.PdfToolException.message(context, e, R.string.tool_err_split)) }
             }
         }
     }

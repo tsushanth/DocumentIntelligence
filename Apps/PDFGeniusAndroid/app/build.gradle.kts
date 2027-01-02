@@ -26,8 +26,8 @@ android {
         applicationId = "com.kreativekoala.pdfgenius"
         minSdk = 26
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.0.15"
+        versionCode = 18
+        versionName = "1.0.16"
         // Review-card counters (feedback/RatingCounters.kt): the per-app key for the lifecycle server. Blank = nothing is sent.
         // Release: ORG_GRADLE_PROJECT_exitFeedbackKey="$(security find-generic-password -s LIFECYCLE_KEY_PDFGENIUS -a app-lifecycle -w)"
         buildConfigField("String", "EXIT_FEEDBACK_KEY", "\"${(project.findProperty("exitFeedbackKey") as String?) ?: ""}\"")
@@ -115,6 +115,13 @@ dependencies {
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Lets us `.await()` ML Kit's Play-Services Task inside a suspend function.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
+
+    // PDFBox for Android: Merge / Split / Compress copy pages with their text instead of rendering them to pictures
+    // (tools/TextPdf.kt). BouncyCastle is only needed for certificate-encrypted PDFs and signing, which we do not
+    // support; leaving it out saves ~8 MB. Such files fail to open in PDFBox and take the picture fallback.
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0") {
+        exclude(group = "org.bouncycastle")
+    }
 
     // Google Play Billing, used directly for the Pro subscriptions (see billing/BillingManager.kt)
     implementation("com.android.billingclient:billing-ktx:8.0.0")

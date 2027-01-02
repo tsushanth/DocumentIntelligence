@@ -45,4 +45,7 @@ Filled in by the release agent from the PRs since the last Play release (`git lo
 
 | id | PR | Change | Steps | Pass |
 |---|---|---|---|---|
-| X1 | # | | | |
+| X1 | #58 | Merge keeps text | Merge > pick two text PDFs > Merge > open the result; long-press a word; viewer search (or share to a PDF reader and search) | 2 files' pages in order; a word can be selected; search finds a word from each file |
+| X2 | #58 | Split keeps text | Split > pick a text PDF > select 2 pages > Split > open | only the chosen pages; text selectable / searchable |
+| X3 | #58 | Compress keeps text by default; "Smallest file" is opt-in | Compress > pick a PDF with photos > Compress (switch off) > Save > open; then Try with "Smallest file" on | default: "Text kept" line, smaller or "already compact" message, text selectable; Smallest file on: "Pages were saved as pictures" line |
+| X4 | #55 | Tool failure shows our sentence | Merge a damaged PDF if the picker lets one through (else skip: import already refuses it) | a plain sentence, no exception text |
