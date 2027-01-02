@@ -39,7 +39,13 @@ class HomeViewModel: ObservableObject {
     }
     
     func sortByName() {
-        documents.sort { $0.title < $1.title }
+        documents.sort(by: Self.isOrderedByName)
+    }
+
+    /// Orders documents by the title shown in the list, using Finder-style
+    /// natural, case-insensitive comparison ("apple" < "Zebra", "Scan 2" < "Scan 10").
+    nonisolated static func isOrderedByName(_ lhs: ScannedDocument, _ rhs: ScannedDocument) -> Bool {
+        lhs.displayTitle.localizedStandardCompare(rhs.displayTitle) == .orderedAscending
     }
     
     func moveDocument(_ document: ScannedDocument, to folder: DocumentFolder) {
