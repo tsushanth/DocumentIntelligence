@@ -81,6 +81,12 @@ fun MergeToolScreen(onDone: () -> Unit, onSaved: (String) -> Unit, viewModel: Me
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            // The error goes first: the empty-state boxes below fill the column, so anything after them is off-screen.
+            state.error?.let { err ->
+                Card(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text(err, modifier = Modifier.padding(12.dp))
+                }
+            }
             if (state.isLoadingFile) {
                 androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
@@ -101,11 +107,6 @@ fun MergeToolScreen(onDone: () -> Unit, onSaved: (String) -> Unit, viewModel: Me
                             },
                         )
                     }
-                }
-            }
-            state.error?.let { err ->
-                Card(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text(err, modifier = Modifier.padding(12.dp))
                 }
             }
         }

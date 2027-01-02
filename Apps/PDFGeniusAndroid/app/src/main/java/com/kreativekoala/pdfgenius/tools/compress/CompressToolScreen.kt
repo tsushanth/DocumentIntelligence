@@ -3,6 +3,7 @@ package com.kreativekoala.pdfgenius.tools.compress
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +54,8 @@ fun CompressToolScreen(onDone: () -> Unit, onSaved: (String) -> Unit, viewModel:
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+            // The error goes first: the empty-state boxes below fill the column, so anything after them is off-screen.
+            state.error?.let { err -> Text(err, color = androidx.compose.material3.MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp)) }
             if (state.sourceFile == null) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
@@ -71,7 +74,8 @@ fun CompressToolScreen(onDone: () -> Unit, onSaved: (String) -> Unit, viewModel:
                     valueRange = 10f..90f,
                 )
                 androidx.compose.foundation.layout.Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                        .then(if (state.isCompressing) Modifier else Modifier.clickable { viewModel.setSmallestFile(!state.smallestFile) }),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -125,7 +129,6 @@ fun CompressToolScreen(onDone: () -> Unit, onSaved: (String) -> Unit, viewModel:
                     }
                 }
             }
-            state.error?.let { err -> Text(err, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
         }
     }
 }
